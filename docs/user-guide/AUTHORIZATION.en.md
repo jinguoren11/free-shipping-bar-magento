@@ -1,4 +1,4 @@
-# Free Shipping Progress Bar: authorize your store (version 1.1.0)
+# Free Shipping Progress Bar: authorize your store (version 1.1.0 and later)
 
 From version 1.1.0 the download edition (GitHub / getdropflow.com) must be authorized once with a **free GetDropFlow account**. The bar costs nothing; the account only tells us which store uses it. Until the store is authorized, **the bar is not shown to your customers**. Your cart, checkout, orders, prices and shipping are never touched, locked or not.
 

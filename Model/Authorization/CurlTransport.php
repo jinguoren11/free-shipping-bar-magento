@@ -58,7 +58,6 @@ class CurlTransport implements Transport
         curl_setopt_array($ch, $options);
         $ok = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
         if ($ok === false || $status === 0) {
             throw new \RuntimeException('no answer');
         }

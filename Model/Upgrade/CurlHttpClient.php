@@ -104,7 +104,6 @@ class CurlHttpClient implements HttpClient
         ]);
         $ok = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
         if ($ok === false || $code !== 200) {
             throw new UpgradeRejected('DOWNLOAD_FAILED', 'The download did not work.');
         }
