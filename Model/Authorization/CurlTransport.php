@@ -58,7 +58,7 @@ class CurlTransport implements Transport
         curl_setopt_array($ch, $options);
         $ok = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
+        unset($ch); // curl_close() is deprecated since PHP 8.5 (Magento turns a deprecation into an exception); freeing the handle is enough
         if ($ok === false || $status === 0) {
             throw new \RuntimeException('no answer');
         }

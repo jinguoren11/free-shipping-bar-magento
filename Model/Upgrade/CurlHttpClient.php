@@ -104,7 +104,7 @@ class CurlHttpClient implements HttpClient
         ]);
         $ok = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
+        unset($ch); // curl_close() is deprecated since PHP 8.5 (Magento turns a deprecation into an exception); freeing the handle is enough
         if ($ok === false || $code !== 200) {
             throw new UpgradeRejected('DOWNLOAD_FAILED', 'The download did not work.');
         }

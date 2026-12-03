@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- PHP 8.5 fix: removed `curl_close()` (deprecated in PHP 8.5, a no-op since PHP 8.0). Magento turns the deprecation into an exception, so on PHP 8.5 the "Log in to GetDropFlow to authorize" button failed with "this server cannot reach the website" and one-click upgrade could not download. Freeing the handle is enough. No other change.
+
 ## 1.1.0
 - Download edition: **authorize the store once with a free GetDropFlow account** ("Log in to GetDropFlow to authorize", no key to copy). Until the store is authorized the bar is not shown on the storefront and the settings page shows only the Authorization card (plus Updates and More tools). The cart, checkout and orders are never touched.
 - An authorized store keeps working for 30 days when the website cannot be reached (29 days yes, 31 days no); only the website's clear "store removed / revoked" answer locks it at once. A paid plan that ended shows a blue note and never locks. The store keeps its own site token (no license key is stored); a cron job checks every 6 hours, the storefront never contacts the website. Privacy: only the store address and the account e-mail are shared.
