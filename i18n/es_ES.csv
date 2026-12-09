@@ -147,7 +147,6 @@
 "Upgrade package (…-upgrade.zip): for a store that already has the module. Same files; the ""Upgrade now (one click)"" button above uses it for you, or unpack it over the old folder and run setup:upgrade.","Paquete de actualización (…-upgrade.zip): para una tienda que ya tiene el módulo. Mismos archivos; el botón «Actualizar ahora (un clic)» de arriba lo usa por usted, o descomprímalo sobre la carpeta antigua y ejecute setup:upgrade."
 "If the one-click upgrade is not possible on your server, follow the step-by-step guide ""Updating the module"" in the user guide.","Si la actualización con un clic no es posible en su servidor, siga la guía paso a paso «Actualizar el módulo» del manual de usuario."
 "Let customers personalize products (text, photos, star maps) before checkout, and send print-ready files to your supplier.","Deje que los clientes personalicen los productos (texto, fotos, mapas estelares) antes del pago y envíe archivos listos para imprimir a su proveedor."
-"Post your products to your social accounts straight from the Magento admin.","Publique sus productos en sus cuentas de redes sociales directamente desde el administrador de Magento."
 "No announcements right now.","No hay anuncios por ahora."
 "Free","Gratis"
 "Basic","Basic"
