@@ -43,4 +43,11 @@ class CatalogTest extends TestCase
             );
         }
     }
+
+    public function testTheListNeverNamesTheUnreleasedSocialPlugin(): void
+    {
+        foreach ((new Catalog())->getItems() as $item) {
+            $this->assertStringNotContainsStringIgnoringCase('social', $item['name'] . ' ' . $item['description']);
+        }
+    }
 }
