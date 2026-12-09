@@ -35,12 +35,6 @@ class Catalog
                 'description' => 'Let customers personalize products (text, photos, star maps) before checkout, and '
                     . 'send print-ready files to your supplier.',
             ],
-            [
-                'name' => 'GetDropFlow Social',
-                'url' => 'https://getdropflow.com/en/features/',
-                'host' => 'getdropflow.com',
-                'description' => 'Post your products to your social accounts straight from the Magento admin.',
-            ],
         ];
     }
 }
