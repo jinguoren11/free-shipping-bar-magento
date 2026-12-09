@@ -8,5 +8,8 @@
         <job name="getdropflow_fsb_refresh_authorization" instance="GetDropFlow\FreeShippingBar\Cron\RefreshAuthorization" method="execute">
             <schedule>17 */6 * * *</schedule>
         </job>
+        <job name="getdropflow_fsb_report_usage" instance="GetDropFlow\FreeShippingBar\Cron\ReportUsage" method="execute">
+            <schedule>41 * * * *</schedule>
+        </job>
     </group>
 </config>

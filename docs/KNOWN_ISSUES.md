@@ -41,3 +41,8 @@ Every problem found in testing is recorded here and assigned to a fix.
 
 ## PHP85-1 免运费条 1.1.0 在 PHP 8.5 上授权失败（web/235，来源 asus/578）
 `CurlTransport.php`（授权）与 `CurlHttpClient.php`（一键升级下载）里的 `curl_close()` 在 PHP 8.5 已弃用，Magento 生产模式把弃用变成异常，授权按钮必失败（"此服务器暂时连不上官网"）。已在 1.1.1 删除（PHP 8.0 起该调用无作用）并加测试。待华硕在预览站（PHP 8.5）实测；云端未运行 PHPUnit。
+
+## web/496 — five standard items (cloud, not run on a real Magento)
+- 496-1: written and checked in the cloud only (PHP 8.3 lint, a stand-in test runner for the new tests, package build for both channels). **PHPUnit and a real Magento were not available: ASUS must run the full unit suite and check the three new cards on the preview store (1.2.0 package) before any release.**
+- 496-2: "Invite friends and earn" (referral card, as in the Personalizer License page) is NOT in this version: the referral component is a separate, large shared component and its server side is per product. Promo slot = signed promo card from the announcements feed + the "More tools" list. Decision for window A.
+- 496-3: the usage server accepts the product `shipping-bar` and has no numeric usage key for it, so the check-in carries versions, country and language only. A report needs the store to be bound to a license on the server (409 not_bound is retried daily).

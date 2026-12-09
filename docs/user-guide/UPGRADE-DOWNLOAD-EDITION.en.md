@@ -18,3 +18,7 @@ If you installed the module from the GitHub download (folder `app/code/GetDropFl
 6. If the card says one-click upgrade is not possible on your server (for example: installed with Composer, folder not writable, commands not allowed), it tells you why. Then upgrade by hand: download the new `free-shipping-bar-direct.zip`, replace the folder, and run the same commands as above. Your settings are kept.
 The first installation is always by hand; one-click upgrade works from the next version on. The Hyvä compatibility package is upgraded by hand (replace its folder and run the same commands).
 
+
+## The two packages of every release (since 1.2.0)
+- `getdropflow-module-free-shipping-bar-<version>-direct.zip`: manual-install package, for a new store (unpack into `app/code/GetDropFlow/`, run `bin/magento setup:upgrade`).
+- `getdropflow-module-free-shipping-bar-<version>-upgrade.zip`: upgrade package, for a store that already has the module (same module files plus `UPGRADE.txt`). The **Upgrade now (one click)** button does this for you; by hand, replace the old folder with the new one and run the commands in step 6.

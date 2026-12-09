@@ -32,7 +32,7 @@ class CatalogTest extends TestCase
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             $path = $file->getPathname();
-            if (!preg_match('/\.(php|js|phtml)$/', $path) || basename($path) === 'authorize-card.js' || preg_match('#/(Test|vendor|dist|\.git|Upgrade|Authorization)/#', $path)) {
+            if (!preg_match('/\.(php|js|phtml)$/', $path) || in_array(basename($path), ['authorize-card.js', 'usage-card.js'], true) || preg_match('#/(Test|vendor|dist|\.git|Upgrade|Authorization|Announcements|Usage)/#', $path)) {
                 continue;
             }
             $code = (string) file_get_contents($path);

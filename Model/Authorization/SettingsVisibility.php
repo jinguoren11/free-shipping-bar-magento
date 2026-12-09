@@ -8,12 +8,12 @@ namespace GetDropFlow\FreeShippingBar\Model\Authorization;
 
 /**
  * While the store is not authorized, the settings page shows only the authorization card (and the groups that must stay:
- * the one-click upgrade and the "More tools" panel). Pure rule, used by the plugin on the configuration group.
+ * the announcements, the one-click upgrade and the "More tools" panel; the usage statistics group only appears once authorized). Pure rule, used by the plugin on the configuration group.
  */
 class SettingsVisibility
 {
     private const SECTION = 'getdropflow_fsb';
-    private const ALWAYS = ['authorization', 'upgrade', 'about'];
+    private const ALWAYS = ['announcements', 'authorization', 'upgrade', 'about'];
 
     /**
      * Should the group be shown?

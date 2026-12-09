@@ -28,6 +28,19 @@ class Catalog
                 'description' => 'Dropshipping plugin for Magento 2: import AliExpress products, keep prices and '
                     . 'stock in sync, and send order tracking numbers back to your store.',
             ],
+            [
+                'name' => 'GetDropFlow Personalizer',
+                'url' => 'https://getdropflow.com/en/features/',
+                'host' => 'getdropflow.com',
+                'description' => 'Let customers personalize products (text, photos, star maps) before checkout, and '
+                    . 'send print-ready files to your supplier.',
+            ],
+            [
+                'name' => 'GetDropFlow Social',
+                'url' => 'https://getdropflow.com/en/features/',
+                'host' => 'getdropflow.com',
+                'description' => 'Post your products to your social accounts straight from the Magento admin.',
+            ],
         ];
     }
 }

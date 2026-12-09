@@ -19,10 +19,10 @@ class SettingsAndCardTest extends TestCase
     public function testLockedShowsOnlyTheAuthorizationUpgradeAndAboutGroups(): void
     {
         $v = new SettingsVisibility();
-        foreach (['authorization', 'upgrade', 'about'] as $g) {
+        foreach (['announcements', 'authorization', 'upgrade', 'about'] as $g) {
             $this->assertTrue($v->isVisible('getdropflow_fsb/' . $g, true), $g);
         }
-        foreach (['general', 'threshold', 'messages', 'appearance', 'theme'] as $g) {
+        foreach (['general', 'threshold', 'messages', 'appearance', 'theme', 'usage'] as $g) {
             $this->assertFalse($v->isVisible('getdropflow_fsb/' . $g, true), $g);
             $this->assertTrue($v->isVisible('getdropflow_fsb/' . $g, false), $g);
         }
@@ -47,7 +47,7 @@ class SettingsAndCardTest extends TestCase
             }
         }
         sort($shownWhenLocked);
-        $this->assertSame(['about', 'authorization', 'upgrade'], $shownWhenLocked);
+        $this->assertSame(['about', 'announcements', 'authorization', 'upgrade'], $shownWhenLocked);
     }
 
     public function testCardDataForALockedStoreWithARevokedCredential(): void
