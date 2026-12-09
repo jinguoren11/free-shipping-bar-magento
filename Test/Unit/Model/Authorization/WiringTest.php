@@ -79,7 +79,9 @@ class WiringTest extends TestCase
 
     public function testNoCodeOutsideTheDirectOnlyFilesReachesIntoTheAuthorizationCode(): void
     {
-        $allowed = ['Model/Authorization', 'Plugin', 'Controller', 'Cron', 'Block/Adminhtml/System/Config/AuthorizeCard.php', 'Test', 'build', 'dist', 'vendor'];
+        $allowed = ['Model/Authorization', 'Model/Network', 'Plugin', 'Controller', 'Cron', 'Block/Adminhtml/System/Config/AuthorizeCard.php',
+            'Block/Adminhtml/System/Config/NewsCard.php', 'Block/Adminhtml/System/Config/InviteCard.php',
+            'Block/Adminhtml/System/Config/UsageCard.php', 'Test', 'build', 'dist', 'vendor'];
         $root = (string) realpath(self::ROOT);
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT, \FilesystemIterator::SKIP_DOTS)) as $file) {
             $rel = ltrim(str_replace($root, '', (string) $file->getRealPath()), '/');

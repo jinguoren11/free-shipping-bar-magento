@@ -42,7 +42,7 @@ if [ "$CHANNEL" = marketplace ]; then
     # 0) promotion-free README for the Marketplace edition
     [ "$MODULE" = main ] && cp README.marketplace.md "$MOD/README.md"
     # 1) remove direct-only files and blocks
-    rm -rf "$MOD/Model/Upgrade" "$MOD/Model/Authorization" "$MOD/Plugin" "$MOD/Console" "$MOD/Controller" "$MOD/Cron"
+    rm -rf "$MOD/Model/Upgrade" "$MOD/Model/Authorization" "$MOD/Model/Network" "$MOD/Plugin" "$MOD/Console" "$MOD/Controller" "$MOD/Cron"
     python3 -I - "$MOD" <<'PY'
 import sys, re, pathlib
 root = pathlib.Path(sys.argv[1])
@@ -59,6 +59,9 @@ for rel in ['Block/Adminhtml/System/Config/UpgradeCard.php',
             'etc/adminhtml/routes.xml',
             'etc/adminhtml/di.xml',
             'Block/Adminhtml/System/Config/AuthorizeCard.php',
+            'Block/Adminhtml/System/Config/NewsCard.php',
+            'Block/Adminhtml/System/Config/InviteCard.php',
+            'Block/Adminhtml/System/Config/UsageCard.php',
             'view/adminhtml/web/js/authorize-card.js',
             'Block/Adminhtml/System/Config/StarLink.php',
             'view/adminhtml/templates/upgrade-card.phtml',

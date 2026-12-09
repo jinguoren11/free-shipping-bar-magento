@@ -10,3 +10,6 @@
 .gdf-fsb-card .gdf-fsb-lapsed { background: #e8f1fb; color: #1c4a7a; padding: 8px 10px; }
 .gdf-fsb-card .gdf-fsb-advanced { margin-top: 10px; }
 .gdf-fsb-card .gdf-fsb-result { font-weight: 600; }
+
+.gdf-fsb-note { color: #666; font-size: 13px; margin: 6px 0; }
+.gdf-fsb-usage pre { background: #f5f5f5; border: 1px solid #ddd; padding: 8px 10px; overflow: auto; }

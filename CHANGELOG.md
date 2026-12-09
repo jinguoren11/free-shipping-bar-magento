@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (web/496: the five standard checks)
+- Download edition, settings page: **Announcements** group at the top (news and the promo card from the GetDropFlow website, shown to authorized stores), **Invite friends and earn** card, **Usage statistics** group ("View what will be sent"), and a note in **Updates** explaining the one-click upgrade and the two packages (manual-install and upgrade). English, Spanish, Chinese.
+- Daily usage check-in (cron, every 15 minutes asks whether one is due; at most one a day, one after authorization, one after an upgrade): plugin, Magento and PHP versions, country, language. No customers, orders, products or e-mail addresses; a failure changes nothing. "Disconnect this store" tells the website once.
+- The Marketplace edition is unchanged: all of this lives in `Model/Network` and three blocks that are removed from that package.
+
 ## 1.1.1
 - PHP 8.5 fix: removed the `curl_close()` calls (no effect since PHP 8.0, deprecated in PHP 8.5). Magento turns the deprecation into an exception, so on PHP 8.5 the "Log in to GetDropFlow to authorize" button failed with "this server cannot reach the website" and the one-click upgrade download could fail the same way. No other change.
 

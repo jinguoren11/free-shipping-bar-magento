@@ -7,6 +7,14 @@
             <tab>sales</tab>
             <resource>GetDropFlow_FreeShippingBar::config</resource>
             <!-- CHANNEL:direct-begin -->
+            <group id="news" translate="label" type="text" sortOrder="0" showInDefault="1">
+                <label>Announcements</label>
+                <field id="news_card" translate="label" type="label" sortOrder="10" showInDefault="1">
+                    <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\NewsCard</frontend_model>
+                </field>
+            </group>
+            <!-- CHANNEL:direct-end -->
+            <!-- CHANNEL:direct-begin -->
             <group id="authorization" translate="label" type="text" sortOrder="1" showInDefault="1">
                 <label>Authorization</label>
                 <field id="authorize_card" translate="label" type="label" sortOrder="10" showInDefault="1">
@@ -15,8 +23,9 @@
             </group>
             <!-- CHANNEL:direct-end -->
             <!-- CHANNEL:direct-begin -->
-            <group id="upgrade" translate="label" type="text" sortOrder="5" showInDefault="1">
+            <group id="upgrade" translate="label comment" type="text" sortOrder="5" showInDefault="1">
                 <label>Updates</label>
+                <comment><![CDATA[<strong>One click:</strong> press "Check for updates", then "Upgrade now". It backs up first and restores by itself if anything fails. <strong>By hand:</strong> each release has two zip files on GitHub and getdropflow.com: the <em>manual-install package</em> (new stores, unzip into app/code/GetDropFlow/) and the <em>upgrade package</em> (existing stores: replace the module folder, then run setup:upgrade). Step-by-step with pictures: tutorial 38 on getdropflow.com.]]></comment>
                 <field id="upgrade_card" translate="label" type="label" sortOrder="10" showInDefault="1">
                     <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\UpgradeCard</frontend_model>
                 </field>
@@ -103,6 +112,20 @@
                     <source_model>GetDropFlow\FreeShippingBar\Model\Config\Source\Placement</source_model>
                 </field>
             </group>
+            <!-- CHANNEL:direct-begin -->
+            <group id="invite" translate="label" type="text" sortOrder="80" showInDefault="1">
+                <label>Invite friends and earn</label>
+                <field id="invite_card" translate="label" type="label" sortOrder="10" showInDefault="1">
+                    <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\InviteCard</frontend_model>
+                </field>
+            </group>
+            <group id="usage" translate="label" type="text" sortOrder="85" showInDefault="1">
+                <label>Usage statistics</label>
+                <field id="usage_card" translate="label" type="label" sortOrder="10" showInDefault="1">
+                    <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\UsageCard</frontend_model>
+                </field>
+            </group>
+            <!-- CHANNEL:direct-end -->
             <group id="about" translate="label comment" type="text" sortOrder="90" showInDefault="1">
                 <label>About</label>
                 <comment><![CDATA[Free and open source (MIT). Made by GetDropFlow &mdash; <a href="https://getdropflow.com" target="_blank" rel="noopener noreferrer">getdropflow.com</a>]]></comment>

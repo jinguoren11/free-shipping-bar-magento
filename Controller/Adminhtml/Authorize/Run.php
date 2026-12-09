@@ -12,6 +12,7 @@ use GetDropFlow\FreeShippingBar\Model\Authorization\Clock;
 use GetDropFlow\FreeShippingBar\Model\Authorization\LinkService;
 use GetDropFlow\FreeShippingBar\Model\Authorization\StatusService;
 use GetDropFlow\FreeShippingBar\Model\Authorization\Store;
+use GetDropFlow\FreeShippingBar\Model\Network\UsageService;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -43,6 +44,8 @@ class Run extends Action implements HttpPostActionInterface
     private $clock;
     /** @var ResolverInterface */
     private $locale;
+    /** @var UsageService */
+    private $usage;
 
     /**
      * @param Context $context
@@ -54,6 +57,7 @@ class Run extends Action implements HttpPostActionInterface
      * @param CardData $card
      * @param Clock $clock
      * @param ResolverInterface $locale
+     * @param UsageService $usage
      */
     public function __construct(
         Context $context,
@@ -64,7 +68,8 @@ class Run extends Action implements HttpPostActionInterface
         AuthorizationGate $gate,
         CardData $card,
         Clock $clock,
-        ResolverInterface $locale
+        ResolverInterface $locale,
+        UsageService $usage
     ) {
         parent::__construct($context);
         $this->json = $json;
@@ -75,6 +80,7 @@ class Run extends Action implements HttpPostActionInterface
         $this->card = $card;
         $this->clock = $clock;
         $this->locale = $locale;
+        $this->usage = $usage;
     }
 
     /**
@@ -101,6 +107,7 @@ class Run extends Action implements HttpPostActionInterface
                 $result = ['result' => $this->link->saveTypedKey((string) $this->getRequest()->getParam('license_key'))];
                 break;
             case 'disconnect':
+                $this->usage->noticeLeaving('disconnect'); // before the credential goes; best effort, silent
                 $this->store->forget();
                 break;
         }
