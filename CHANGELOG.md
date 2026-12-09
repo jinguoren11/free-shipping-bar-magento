@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+- Download edition, settings page (Stores > Configuration > Sales > Free Shipping Progress Bar): the five standard items of every GetDropFlow plugin are now complete.
+  - **Announcements** card at the top: the signed announcements and promo card published on getdropflow.com (same feed as the GetDropFlow Personalizer and Social plugins; kept for 1 hour; shows nothing when there is nothing to announce; the browser makes no request).
+  - **Usage statistics** card (authorized stores): says what the daily check-in contains (plugin, Magento and PHP versions, country, language - no customers, orders, products, prices or e-mails), **View what will be sent** shows the exact text, **Check now** sends it at once. Sent after authorization, once a day and after an upgrade by Magento cron (hourly check, a random minute inside the hour); a failure is silent. "Disconnect this store" sends a one-line "disconnected" notice first.
+  - **More tools** (promo slot) now also lists GetDropFlow Personalizer and Social.
+  - **Two packages for every release**: a note under Updates explains the manual-install package (`-direct.zip`) and the upgrade package (`-upgrade.zip`, built by `build/release-assets.sh`). The one-click upgrade button is unchanged.
+- The announcements and usage code are generated copies of the shared components of the GetDropFlow plugins (`build/sync-shared-components.php`, namespace changed, never edited by hand).
+- The Marketplace edition is unchanged: none of this code is in it (the package script removes it and scans for leftovers).
+
 ## 1.1.1
 - PHP 8.5 fix: removed the `curl_close()` calls (no effect since PHP 8.0, deprecated in PHP 8.5). Magento turns the deprecation into an exception, so on PHP 8.5 the "Log in to GetDropFlow to authorize" button failed with "this server cannot reach the website" and the one-click upgrade download could fail the same way. No other change.
 

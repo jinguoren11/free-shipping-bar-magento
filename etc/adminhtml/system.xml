@@ -7,6 +7,14 @@
             <tab>sales</tab>
             <resource>GetDropFlow_FreeShippingBar::config</resource>
             <!-- CHANNEL:direct-begin -->
+            <group id="announcements" translate="label" type="text" sortOrder="0" showInDefault="1">
+                <label>Announcements</label>
+                <field id="announcements_card" translate="label" type="label" sortOrder="10" showInDefault="1">
+                    <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\AnnouncementsCard</frontend_model>
+                </field>
+            </group>
+            <!-- CHANNEL:direct-end -->
+            <!-- CHANNEL:direct-begin -->
             <group id="authorization" translate="label" type="text" sortOrder="1" showInDefault="1">
                 <label>Authorization</label>
                 <field id="authorize_card" translate="label" type="label" sortOrder="10" showInDefault="1">
@@ -19,6 +27,17 @@
                 <label>Updates</label>
                 <field id="upgrade_card" translate="label" type="label" sortOrder="10" showInDefault="1">
                     <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\UpgradeCard</frontend_model>
+                </field>
+                <field id="packages_card" translate="label" type="label" sortOrder="20" showInDefault="1">
+                    <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\PackagesCard</frontend_model>
+                </field>
+            </group>
+            <!-- CHANNEL:direct-end -->
+            <!-- CHANNEL:direct-begin -->
+            <group id="usage" translate="label" type="text" sortOrder="7" showInDefault="1">
+                <label>Usage statistics</label>
+                <field id="usage_card" translate="label" type="label" sortOrder="10" showInDefault="1">
+                    <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\UsageCard</frontend_model>
                 </field>
             </group>
             <!-- CHANNEL:direct-end -->

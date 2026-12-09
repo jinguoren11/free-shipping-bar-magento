@@ -12,6 +12,7 @@ use GetDropFlow\FreeShippingBar\Model\Authorization\Clock;
 use GetDropFlow\FreeShippingBar\Model\Authorization\LinkService;
 use GetDropFlow\FreeShippingBar\Model\Authorization\StatusService;
 use GetDropFlow\FreeShippingBar\Model\Authorization\Store;
+use GetDropFlow\FreeShippingBar\Model\Usage\UsageService;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -21,7 +22,7 @@ use Magento\Framework\Locale\ResolverInterface;
 
 /**
  * The one small JSON endpoint of the authorization card. Admin login, the permission of the settings page and the
- * admin form key (checked by Magento for POST) protect it. op = start | poll | cancel | check | key | disconnect.
+ * admin form key (checked by Magento for POST) protect it. op = start | poll | cancel | check | key | disconnect | usage.
  */
 class Run extends Action implements HttpPostActionInterface
 {
@@ -43,6 +44,8 @@ class Run extends Action implements HttpPostActionInterface
     private $clock;
     /** @var ResolverInterface */
     private $locale;
+    /** @var UsageService */
+    private $usage;
 
     /**
      * @param Context $context
@@ -54,6 +57,7 @@ class Run extends Action implements HttpPostActionInterface
      * @param CardData $card
      * @param Clock $clock
      * @param ResolverInterface $locale
+     * @param UsageService $usage
      */
     public function __construct(
         Context $context,
@@ -64,7 +68,8 @@ class Run extends Action implements HttpPostActionInterface
         AuthorizationGate $gate,
         CardData $card,
         Clock $clock,
-        ResolverInterface $locale
+        ResolverInterface $locale,
+        UsageService $usage
     ) {
         parent::__construct($context);
         $this->json = $json;
@@ -75,6 +80,7 @@ class Run extends Action implements HttpPostActionInterface
         $this->card = $card;
         $this->clock = $clock;
         $this->locale = $locale;
+        $this->usage = $usage;
     }
 
     /**
@@ -101,7 +107,11 @@ class Run extends Action implements HttpPostActionInterface
                 $result = ['result' => $this->link->saveTypedKey((string) $this->getRequest()->getParam('license_key'))];
                 break;
             case 'disconnect':
+                $this->usage->noticeLeaving('disconnected by the merchant'); // before the credential goes
                 $this->store->forget();
+                break;
+            case 'usage':
+                $result = ['result' => $this->usage->reportNow(), 'preview' => $this->usage->preview()];
                 break;
         }
         $this->gate->forget();
