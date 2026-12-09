@@ -24,7 +24,7 @@ class CardData
     {
         $lapsed = null;
         if (!empty($record['lapsed_plan']) && !empty($record['lapsed_ended_at']) && $state->allowsUse()) {
-            $lapsed = ['plan' => (string) $record['lapsed_plan'], 'ended' => gmdate('Y-m-d', (int) $record['lapsed_ended_at'])];
+            $lapsed = ['plan' => PlanLabel::shown((string) $record['lapsed_plan']), 'ended' => gmdate('Y-m-d', (int) $record['lapsed_ended_at'])];
         }
         $offlineLeft = 0;
         if ($state->offline && isset($record['last_valid_at'])) {
@@ -38,7 +38,7 @@ class CardData
             'offline_days_left' => $offlineLeft,
             'has_credential' => $hasCredential,
             'rejected' => $hasCredential && $rejected,
-            'plan' => (string) ($record['plan'] ?? ''),
+            'plan' => PlanLabel::shown((string) ($record['plan'] ?? '')),
             'lapsed' => $lapsed,
         ];
     }

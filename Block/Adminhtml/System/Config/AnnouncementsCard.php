@@ -44,7 +44,7 @@ class AnnouncementsCard extends Field
     {
         $html = $this->service->html((string) $this->locale->getLocale());
         if ($html === '') {
-            return '';
+            $html = '<p class="gdf-fsb-note">' . $this->escapeHtml((string) __('No announcements right now.')) . '</p>';
         }
         // the items come from the signed feed and are escaped by the component; the page's own CSP allows its inline script
         return '<tr id="row_' . $this->escapeHtmlAttr($element->getHtmlId()) . '"><td colspan="4">' . $html . '</td></tr>';

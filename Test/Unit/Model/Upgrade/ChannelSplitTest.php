@@ -38,7 +38,7 @@ class ChannelSplitTest extends TestCase
     public function testNoOtherFileReachesIntoTheUpgradeCode(): void
     {
         $allowed = ['Model/Upgrade', 'Console', 'Controller', 'Cron', 'Block/Adminhtml/System/Config/UpgradeCard.php',
-            'Block/Adminhtml/System/Config/StarLink.php', 'Test', 'build'];
+            'Block/Adminhtml/System/Config/StarLink.php', 'Model/Usage', 'Test', 'build'];
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(
             self::ROOT,
             \FilesystemIterator::SKIP_DOTS

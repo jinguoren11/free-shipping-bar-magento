@@ -64,14 +64,14 @@ class SettingsAndCardTest extends TestCase
         $d = (new CardData())->build(new AuthorizationState(AuthorizationPolicy::AUTHORIZED, true), true, $record, self::NOW);
         $this->assertTrue($d['offline']);
         $this->assertSame(10, $d['offline_days_left']);
-        $this->assertSame('free', $d['plan']);
+        $this->assertSame('Free', $d['plan']);
     }
 
     public function testCardDataShowsTheLapsedNoteWithoutLocking(): void
     {
         $record = ['state' => 'valid', 'plan' => 'free', 'lapsed_plan' => 'pro', 'lapsed_ended_at' => 1799000000];
         $d = (new CardData())->build(new AuthorizationState(AuthorizationPolicy::AUTHORIZED), true, $record, self::NOW);
-        $this->assertSame(['plan' => 'pro', 'ended' => gmdate('Y-m-d', 1799000000)], $d['lapsed']);
+        $this->assertSame(['plan' => 'Advanced', 'ended' => gmdate('Y-m-d', 1799000000)], $d['lapsed']);
         $this->assertFalse($d['locked']);
     }
 
