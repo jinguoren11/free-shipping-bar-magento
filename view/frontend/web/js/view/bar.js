@@ -177,6 +177,11 @@ define([
                 if (!show) {
                     return false;
                 }
+                // web/597: Magento's own cart section already says "empty" (or "has items") while the stored bar data says the opposite
+                // (e.g. "Add $X more" on an empty cart page): never show the old amount, wait for the reload that follows.
+                if (disagrees(data, customerData.get('cart')())) {
+                    return false;
+                }
                 // The mini cart never shows the "free shipping on orders over X" hint of an empty cart.
                 if (self.position === 'minicart' && data.state === 'empty') {
                     return false;
