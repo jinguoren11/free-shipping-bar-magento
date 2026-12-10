@@ -10,7 +10,8 @@
     var SECTION = 'free-shipping-bar',
         MAX_TRIES = 40,
         RETRY_MS = 500,
-        reloadAsked = false;
+        reloadAsked = false,
+        staleReloadAsked = false;
 
     var component = function () {
         return {
@@ -58,10 +59,43 @@
                 if (section && typeof section === 'object' && 'visible' in section) {
                     this.data = section;
                     this.refreshIfStale(section);
+                    this.dropStaleAmount(all);
                 } else {
                     this.data = this.initial;
                 }
                 this.startPlacing();
+            },
+
+            /**
+             * web/597: the stored bar data says "Add $X more" (progress / done) but Magento's cart section says the cart is empty:
+             * fall back to the empty-cart hint rendered into the page (threshold only) and ask once for fresh section data.
+             *
+             * @param {Object} [all] all section data; defaults to the Alpine privateContent store
+             */
+            dropStaleAmount: function (all) {
+                var cart = null,
+                    d = this.data;
+
+                try {
+                    cart = (all || (this.$store && this.$store.privateContent)) ? (all || this.$store.privateContent).cart : null;
+                } catch (e) {
+                    cart = null;
+                }
+                if (!cart || typeof cart !== 'object' || (cart.data_id === undefined && cart.summary_count === undefined)) {
+                    return;
+                }
+                if (Number(cart.summary_count || 0) !== 0 || !d || !d.state || d.state === 'empty') {
+                    return;
+                }
+                this.data = this.initial && this.initial.state === 'empty' ? this.initial : {visible: false};
+                if (!staleReloadAsked) {
+                    staleReloadAsked = true;
+                    try {
+                        window.dispatchEvent(new Event('reload-customer-section-data'));
+                    } catch (e) {
+                        // the next page load refreshes the data
+                    }
+                }
             },
 
             /** Visitor switched store view (language/currency) since the data was saved in the browser. */

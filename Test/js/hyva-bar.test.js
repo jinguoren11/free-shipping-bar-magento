@@ -157,4 +157,27 @@ c = make({'data-position': 'minicart', 'data-kind': 'footer', 'data-initial': JS
 c.init();
 assert.strictEqual(c.isVisible, false);
 
+// 14. web/597: empty cart (Magento's cart section) but stored bar data says "Add $X more": fall back to the empty-cart hint, ask once for fresh data
+events.length = 0;
+c = make(attrs());
+c.init();
+c.onPrivateContent({detail: {data: {'free-shipping-bar': progress, cart: {data_id: 5, summary_count: 0, subtotalAmount: 0}}}});
+assert.strictEqual(c.message, 'Free shipping on orders over $50.00', 'empty cart: threshold hint, not the old amount');
+assert.strictEqual(c.showTrack, false);
+assert.strictEqual(c.isVisible, true);
+assert.deepStrictEqual(events, ['reload-customer-section-data']);
+c.onPrivateContent({detail: {data: {'free-shipping-bar': progress, cart: {data_id: 6, summary_count: 0}}}});
+assert.deepStrictEqual(events, ['reload-customer-section-data'], 'asked only once');
+// cart with items keeps the progress; unknown cart data changes nothing; no empty hint in the page -> hidden
+c = make(attrs());
+c.init();
+c.onPrivateContent({detail: {data: {'free-shipping-bar': progress, cart: {data_id: 7, summary_count: 2}}}});
+assert.strictEqual(c.message, 'Add $40.00 more to get free shipping!');
+c.onPrivateContent({detail: {data: {'free-shipping-bar': progress, cart: {}}}});
+assert.strictEqual(c.message, 'Add $40.00 more to get free shipping!');
+c = make(attrs({'data-initial': JSON.stringify(progress)}));
+c.init();
+c.onPrivateContent({detail: {data: {'free-shipping-bar': progress, cart: {data_id: 8, summary_count: 0}}}});
+assert.strictEqual(c.isVisible, false, 'no empty hint available: hidden');
+
 console.log('hyva-bar.js: all checks passed');
