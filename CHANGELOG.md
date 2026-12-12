@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (draft, web/826)
+- Tax-inclusive price stores (catalog prices include tax and the cart shows prices including tax): the bar's "amount so far" now uses the tax-inclusive subtotal after discounts, the same basis Magento Free Shipping uses, so the bar and checkout agree. All other stores are unchanged.
+
 ## 1.2.0
 - Download edition, settings page (Stores > Configuration > Sales > Free Shipping Progress Bar): the five standard items of every GetDropFlow plugin are now complete.
   - **Announcements** card at the top: the signed announcements and promo card published on getdropflow.com (same feed as the GetDropFlow Personalizer and Social plugins; kept for 1 hour; shows nothing when there is nothing to announce; the browser makes no request).
