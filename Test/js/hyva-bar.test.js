@@ -157,4 +157,77 @@ c = make({'data-position': 'minicart', 'data-kind': 'footer', 'data-initial': JS
 c.init();
 assert.strictEqual(c.isVisible, false);
 
+// T4a. visitor switched store view: ask for a refresh once per page, never again (flag on window, H909-5)
+{
+    const before = events.length;
+    const stale = Object.assign({}, initialEmpty, {store_code: 'other'});
+    delete global.window.__gdfFsbReloadAsked;
+    const a = make(attrs());
+    a.init();
+    a.onPrivateContent({detail: {data: {'free-shipping-bar': stale}}});
+    assert.strictEqual(events.length, before + 1, 'switched store view: one refresh request');
+    assert.strictEqual(events[events.length - 1], 'reload-customer-section-data');
+    const b = make(attrs());
+    b.init();
+    b.onPrivateContent({detail: {data: {'free-shipping-bar': stale}}});
+    assert.strictEqual(events.length, before + 1, 'a second mount point on the same page does not ask again');
+    delete global.window.__gdfFsbReloadAsked;
+    const same = make(attrs());
+    same.init();
+    same.onPrivateContent({detail: {data: {'free-shipping-bar': initialEmpty}}});
+    assert.strictEqual(events.length, before + 1, 'same store view: no refresh');
+}
+
+// T4b. placeOnce: the four placements (custom position), and the guards
+{
+    const calls = [];
+    const mount = {contains: () => false};
+    const target = {
+        parentNode: {insertBefore: (m, ref) => calls.push(['parent.insertBefore', m, ref])},
+        nextSibling: 'NEXT', firstChild: 'FIRST',
+        insertBefore: (m, ref) => calls.push(['insertBefore', m, ref]),
+        appendChild: (m) => calls.push(['appendChild', m])
+    };
+    const place = (placement) => {
+        const p = make(attrs());
+        p.$el = mount;
+        p.data = Object.assign({}, initialEmpty, {placement});
+        docState.target = target;
+        calls.length = 0;
+        const ok = p.placeOnce('.x');
+        return {ok, call: calls[0]};
+    };
+    let r = place('before');
+    assert.ok(r.ok && r.call[0] === 'parent.insertBefore' && r.call[2] === target);
+    r = place('after');
+    assert.ok(r.ok && r.call[0] === 'parent.insertBefore' && r.call[2] === 'NEXT');
+    r = place('prepend');
+    assert.ok(r.ok && r.call[0] === 'insertBefore' && r.call[2] === 'FIRST');
+    r = place('append');
+    assert.ok(r.ok && r.call[0] === 'appendChild');
+    r = place('something-else');
+    assert.ok(r.ok && r.call[2] === 'NEXT', 'unknown placement behaves like "after"');
+    docState.target = null;
+    assert.strictEqual(make(attrs()).placeOnce('.missing'), false, 'selector not found: false, no throw');
+    const same = make(attrs());
+    same.$el = mount;
+    docState.target = mount;
+    assert.strictEqual(same.placeOnce('.x'), false, 'never moves into itself');
+    docState.target = null;
+}
+
+// T4c. CSP build: bindings use only properties (no inline expressions): fillStyle is an object, barClass an object
+{
+    const f = make(attrs());
+    f.init();
+    f.data = Object.assign({}, initialEmpty, {state: 'progress', percent: 37, bar_color: '#112233'});
+    assert.deepStrictEqual(f.fillStyle, {width: '37%', backgroundColor: '#112233'});
+    f.data = Object.assign({}, initialEmpty, {state: 'progress', percent: 'oops', bar_color: ''});
+    assert.deepStrictEqual(f.fillStyle, {width: '0%', backgroundColor: ''}, 'bad number: 0%, no throw');
+    assert.deepStrictEqual(f.barClass, {'gdf-fsb-bar--done': false});
+    const tpl = fs.readFileSync(path.join(__dirname, '../../Compat/Hyva/view/frontend/templates/bar.phtml'), 'utf8');
+    assert.ok(!/x-(text|show|if|bind)="[^"]*[()+!=<>?&|]/.test(tpl), 'template directives are plain property names');
+    assert.ok(!/(:|x-bind:)[a-z]+="[^"]*[()+!=<>?&|]/.test(tpl), 'bound attributes are plain property names');
+}
+
 console.log('hyva-bar.js: all checks passed');
