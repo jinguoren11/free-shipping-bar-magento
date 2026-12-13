@@ -154,3 +154,7 @@
 "Grow","Grow"
 "Advanced","Advanced"
 "Plus","Plus"
+"You can turn this off at any time with ""Send usage statistics"" below. Authorization and upgrades are not affected. The license check still tells our server that your store is online (only the store address and the site token: no versions, country, language or numbers).","可随时用下方的“发送使用统计”关闭。授权和升级不受影响。授权检查仍会告知我们的服务器你的店铺在线（只有店铺地址和站点令牌，不含版本、国家、语言或数字）。"
+"Send usage statistics","发送使用统计"
+"Usage statistics are off; nothing is sent.","使用统计已关闭，不会发送任何内容。"
+"Turn this off at any time. Authorization and upgrades are not affected. The license check still tells our server that your store is online (only the store address and the site token: no versions, country, language or numbers).","可随时关闭。授权和升级不受影响。授权检查仍会告知我们的服务器你的店铺在线（只有店铺地址和站点令牌，不含版本、国家、语言或数字）。"

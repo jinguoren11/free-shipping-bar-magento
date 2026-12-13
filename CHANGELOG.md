@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (DRAFT, web/939; not part of 1.2.0)
+- Download edition: new switch **Send usage statistics** (Stores > Configuration > Sales > Free Shipping Progress Bar > Usage statistics), on by default. Off: no daily check-in. Authorization, the license check and one-click upgrade are not affected; "Disconnect this store" still sends its one-line notice. The license check still tells the server that the store is online (store address and site token only). Off to on: the next cron run is a first report again.
+
 ## 1.2.0
 - Download edition, settings page (Stores > Configuration > Sales > Free Shipping Progress Bar): the five standard items of every GetDropFlow plugin are now complete.
   - **Announcements** card at the top: the signed announcements and promo card published on getdropflow.com (same feed as the GetDropFlow Personalizer and Social plugins; kept for 1 hour; shows nothing when there is nothing to announce; the browser makes no request).

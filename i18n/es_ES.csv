@@ -154,3 +154,7 @@
 "Grow","Grow"
 "Advanced","Advanced"
 "Plus","Plus"
+"You can turn this off at any time with ""Send usage statistics"" below. Authorization and upgrades are not affected. The license check still tells our server that your store is online (only the store address and the site token: no versions, country, language or numbers).","Puede desactivarlo en cualquier momento con «Enviar estadísticas de uso», más abajo. La autorización y las actualizaciones no se ven afectadas. La comprobación de licencia sigue indicando a nuestro servidor que su tienda está en línea (solo la dirección de la tienda y el token del sitio: sin versiones, país, idioma ni números)."
+"Send usage statistics","Enviar estadísticas de uso"
+"Usage statistics are off; nothing is sent.","Las estadísticas de uso están desactivadas; no se envía nada."
+"Turn this off at any time. Authorization and upgrades are not affected. The license check still tells our server that your store is online (only the store address and the site token: no versions, country, language or numbers).","Puede desactivarlo en cualquier momento. La autorización y las actualizaciones no se ven afectadas. La comprobación de licencia sigue indicando a nuestro servidor que su tienda está en línea (solo la dirección de la tienda y el token del sitio: sin versiones, país, idioma ni números)."

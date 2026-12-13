@@ -64,10 +64,12 @@ class UsageCard extends Field
         // phpcs:disable Generic.Files.LineLength -- a translatable sentence must stay in one piece
         return [
             'blurb' => (string) __('Usage statistics: once a day this plugin sends the GetDropFlow license server a small check-in: the plugin, Magento and PHP versions, and your store\'s country and language. It never sends customers, orders, product names, prices or e-mail addresses. It is sent after authorization, once a day and after an upgrade, and a failure changes nothing.'),
+            'switch' => (string) __('You can turn this off at any time with "Send usage statistics" below. Authorization and upgrades are not affected. The license check still tells our server that your store is online (only the store address and the site token: no versions, country, language or numbers).'),
             'view' => (string) __('View what will be sent'),
             'checkNow' => (string) __('Check now'),
             'working' => (string) __('Please wait...'),
             'r_sent' => (string) __('Sent. The website received the check-in.'),
+            'r_disabled' => (string) __('Usage statistics are off; nothing is sent.'),
             'r_not_due' => (string) __('Nothing to send right now.'),
             'r_not_authorized' => (string) __('This store is not authorized, so nothing is sent.'),
             'r_unsupported' => (string) __('The website does not accept the check-in yet. It will try again tomorrow.'),

@@ -19,6 +19,12 @@
             <theme>
                 <placement>after</placement>
             </theme>
+            <!-- CHANNEL:direct-begin -->
+            <usage>
+                <!-- web/939: "Send usage statistics" (download edition). 1 = on (default); 0 = no daily check-in. Authorization and one-click upgrade are not affected. -->
+                <enabled>1</enabled>
+            </usage>
+            <!-- CHANNEL:direct-end -->
             <about>
                 <show_more_tools>1</show_more_tools>
             </about>

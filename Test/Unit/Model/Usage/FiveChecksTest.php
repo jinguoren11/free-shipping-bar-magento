@@ -56,6 +56,7 @@ class FiveChecksTest extends TestCase
     public function testUsageBodyIsAWhitelistWithNoStoreOrBuyerData(): void
     {
         $context = new class implements UsageContext {
+            public function enabled(): bool { return true; }
             public function product(): string { return 'shipping-bar'; }
             public function credential(): ?string { return 'tok'; }
             public function domain(): string { return 'shop.example'; }
@@ -86,7 +87,8 @@ class FiveChecksTest extends TestCase
             $context = new class($credential) implements UsageContext {
                 private $c;
                 public function __construct($c) { $this->c = $c; }
-                public function product(): string { return 'shipping-bar'; }
+                public function enabled(): bool { return true; }
+            public function product(): string { return 'shipping-bar'; }
                 public function credential(): ?string { return $this->c; }
                 public function domain(): string { return 'shop.example'; }
                 public function baseUrl(): string { return 'https://license.getdropflow.com'; }
