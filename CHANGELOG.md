@@ -2,10 +2,13 @@
 
 ## 1.2.0
 - Download edition, settings page (Stores > Configuration > Sales > Free Shipping Progress Bar): the five standard items of every GetDropFlow plugin are now complete.
-  - **Announcements** card at the top: the signed announcements and promo card published on getdropflow.com (same feed as the GetDropFlow Personalizer and Social plugins; kept for 1 hour; shows nothing when there is nothing to announce; the browser makes no request).
+  - **Announcements** card at the top: the signed announcements and promo card published on getdropflow.com (same feed as the other GetDropFlow plugins; kept for 1 hour; shows nothing when there is nothing to announce; the browser makes no request).
   - **Usage statistics** card (authorized stores): says what the daily check-in contains (plugin, Magento and PHP versions, country, language - no customers, orders, products, prices or e-mails), **View what will be sent** shows the exact text, **Check now** sends it at once. Sent after authorization, once a day and after an upgrade by Magento cron (hourly check, a random minute inside the hour); a failure is silent. "Disconnect this store" sends a one-line "disconnected" notice first.
   - **More tools** (promo slot) now also lists GetDropFlow Personalizer.
   - **More tools** links now follow the admin language (en, zh, es; anything else uses en) instead of always pointing to /en/. Still a fixed list, no network access.
+  - **One-click upgrade race fix**: the upgrader first clears `generated/code` and `generated/metadata` itself (3 tries, 1 second apart); if `di:compile` reports "Directory not empty" it is retried twice before falling back. Commands now run through `proc_open`, and the last 500 characters of their output (secret-like values masked) are written to `upgrade.log`.
+  - **Settings group titles renamed** to "Store authorization", "Plugin updates" and "Bar settings" (en, es, zh), so a Chinese language pack such as Mageplaza's no longer overrides the old generic titles.
+  - **Maintenance mode on the update card**: a 503 answer now says the shop is in maintenance mode; any other bad answer says the shop did not give a normal answer (en, es, zh).
   - **Two packages for every release**: a note under Updates explains the manual-install package (`-direct.zip`) and the upgrade package (`-upgrade.zip`, built by `build/release-assets.sh`). The one-click upgrade button is unchanged.
 - The announcements and usage code are generated copies of the shared components of the GetDropFlow plugins (`build/sync-shared-components.php`, namespace changed, never edited by hand).
 - The Marketplace edition is unchanged: none of this code is in it (the package script removes it and scans for leftovers).
