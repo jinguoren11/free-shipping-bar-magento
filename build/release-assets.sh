@@ -17,6 +17,10 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 ./build/package.sh --channel=direct >/dev/null
 cp "dist/$ZIP" "$OUT/$ZIP"
 cp "dist/$ZIP" "$OUT/free-shipping-bar-direct.zip"
+# the Hyva compatibility module ships with every release too (1.0.0 and 1.1.0 had it)
+./build/package.sh --channel=direct --module=hyva >/dev/null
+HZIP="getdropflow-module-free-shipping-bar-hyva-${VERSION}-direct.zip"
+cp "dist/$HZIP" "$OUT/$HZIP"
 # the upgrade package: the same module files plus UPGRADE.txt (the rule: every release ships a manual-install package AND an upgrade package)
 UPZIP="getdropflow-module-free-shipping-bar-${VERSION}-upgrade.zip"
 python3 -I - "dist/$ZIP" "$OUT/$UPZIP" "$VERSION" <<'PY'
