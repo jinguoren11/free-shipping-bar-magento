@@ -57,3 +57,8 @@ Every problem found in testing is recorded here and assigned to a fix.
 | H909-5 | Stylesheet and script printed once per mount point (3x on the cart page); refresh flag per script run. | Printed once per page (`InitialState::claimAssets()`); flag lives on `window`. | Fixed in code; needs ASUS Hyva check (case 7 of web/909) |
 | H909-6 | Hyva README out of date. | Updated. `docs/THEMES.md` test table to be updated after the real-store run. | Partly fixed |
 | H909-7 | 1.2.0 Hyva package never run on a real Hyva store; tests missing. | Tests T1-T5 added (T6 = ASUS). | Open: ASUS Hyva run (fsb247h, default and default-csp) |
+
+## web/951 - 1.2.0 release blockers (cloud draft, PHPUnit not run: packagist/phar blocked in the cloud)
+- 951-1: `FsbUsageContext::baseUrl()` was hard-coded to the live server. Now `ServerKey::resolveBaseUrl()` reads config `getdropflow_fsb/advanced/server_base_url` (https only, falls back to the default). StatusService/LinkService/AnnouncementService still use the constant (change them the same way when a test server is needed). Test: `ServerKeyBaseUrlTest` (not run under PHPUnit; the resolver was checked with a plain PHP script).
+- 951-2: the shared copies (`Model/Announcements/AnnouncementsBox.php`, `Model/Usage/UsageContext.php`, `UsageReporter.php`) are stale against dropshipkit main (`php build/sync-shared-components.php <dropshipkit> --check`). Regenerating adds new behaviour (fixed-place announcements box, More tools card, usage additions), so it was NOT done; window A decides whether 1.2.0 takes it.
+- 951-3: `build/release-assets.sh` run twice gives identical SHA256SUMS.txt (5 zips); no manifest.json without the signing key (owner/A).
