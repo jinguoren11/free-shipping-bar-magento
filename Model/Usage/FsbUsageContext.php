@@ -81,7 +81,12 @@ class FsbUsageContext implements UsageContext
      */
     public function baseUrl(): string
     {
-        return ServerKey::BASE_URL;
+        try {
+            $configured = (string) $this->config->getValue(ServerKey::CONFIG_BASE_URL);
+        } catch (\Throwable $e) {
+            $configured = '';
+        }
+        return ServerKey::resolveBaseUrl($configured);
     }
 
     /**
