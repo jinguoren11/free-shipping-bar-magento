@@ -78,7 +78,7 @@ class UpgradeCard extends Field
     {
         // phpcs:disable Generic.Files.LineLength -- a translatable sentence must stay in one piece
         return [
-            'title' => (string) __('Updates'),
+            'title' => (string) __('Plugin updates'),
             'current' => (string) __('Installed version:'),
             'latest' => (string) __('Newest version:'),
             'check' => (string) __('Check for updates'),

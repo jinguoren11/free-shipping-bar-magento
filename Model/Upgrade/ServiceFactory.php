@@ -77,11 +77,13 @@ class ServiceFactory
         $http = new CurlHttpClient($local ? $test : '');
         $composer = json_decode(Files::read($moduleDir . '/composer.json'), true);
 
+        $status = new UpgradeStatus($workDir . '/status.json');
+
         return new UpgradeService(
             $workDir,
             $moduleDir,
-            new UpgradeStatus($workDir . '/status.json'),
-            new ShellCommandRunner($this->shell, $this->phpBinary(), $root),
+            $status,
+            $this->commandRunner($root, $status),
             $http,
             new PackageInspector(),
             $parser,
@@ -93,6 +95,26 @@ class ServiceFactory
             $this->locales(),
             $local ? $test . 'latest.json' : ReleaseManifest::LATEST_RELEASE_API,
             $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX]
+        );
+    }
+
+    /**
+     * The runner for bin/magento commands: proc_open based, with the generated/ clean-up and the retry around
+     * setup:di:compile. Its output tails go to upgrade.log.
+     *
+     * @param string $root
+     * @param UpgradeStatus $status
+     * @return CommandRunner
+     */
+    private function commandRunner(string $root, UpgradeStatus $status): CommandRunner
+    {
+        $log = static function (string $line) use ($status): void {
+            $status->log($line);
+        };
+        return new RetryingCommandRunner(
+            new ShellCommandRunner($this->phpBinary(), $root, $log),
+            new GeneratedCleaner($root),
+            $log
         );
     }
 

@@ -1,0 +1,183 @@
+<?php
+/**
+ * Copyright (c) GetDropFlow. Licensed under the MIT License.
+ */
+declare(strict_types=1);
+
+namespace GetDropFlow\FreeShippingBar\Test\Unit\Model\Upgrade;
+
+use GetDropFlow\FreeShippingBar\Model\Upgrade\CommandRunner;
+use GetDropFlow\FreeShippingBar\Model\Upgrade\GeneratedCleaner;
+use GetDropFlow\FreeShippingBar\Model\Upgrade\RetryingCommandRunner;
+use GetDropFlow\FreeShippingBar\Model\Upgrade\ShellCommandRunner;
+use GetDropFlow\FreeShippingBar\Model\Upgrade\UpgradeRejected;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The di:compile "Directory not empty" race: clean generated/ first, retry that failure, log the output tail.
+ */
+class DiCompileRaceTest extends TestCase
+{
+    private $root;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/fsb-race-' . bin2hex(random_bytes(4));
+        foreach (['generated/code/Magento/A', 'generated/metadata', 'generated/keep'] as $d) {
+            mkdir($this->root . '/' . $d, 0777, true);
+        }
+        file_put_contents($this->root . '/generated/code/Magento/A/x.php', 'x');
+        file_put_contents($this->root . '/generated/metadata/m.php', 'm');
+        file_put_contents($this->root . '/generated/keep/k.php', 'k');
+    }
+
+    protected function tearDown(): void
+    {
+        exec('rm -rf ' . escapeshellarg($this->root));
+    }
+
+    public function testCleanerRemovesCodeAndMetadataOnly(): void
+    {
+        $this->assertTrue((new GeneratedCleaner($this->root, 3, 0))->clean());
+        $this->assertDirectoryDoesNotExist($this->root . '/generated/code');
+        $this->assertDirectoryDoesNotExist($this->root . '/generated/metadata');
+        $this->assertFileExists($this->root . '/generated/keep/k.php');
+    }
+
+    public function testCleanerIsFineWhenFoldersAreMissing(): void
+    {
+        $cleaner = new GeneratedCleaner($this->root . '/nowhere', 2, 0);
+        $this->assertTrue($cleaner->clean());
+    }
+
+    public function testCleanerReportsFailureAfterAllTries(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root ignores folder permissions');
+        }
+        chmod($this->root . '/generated/code/Magento/A', 0555);
+        $this->assertFalse((new GeneratedCleaner($this->root, 2, 0))->clean());
+        chmod($this->root . '/generated/code/Magento/A', 0755);
+    }
+
+    public function testCompileCleansFirstAndRetriesOnDirectoryNotEmpty(): void
+    {
+        $inner = $this->inner(2);
+        $logged = [];
+        $runner = new RetryingCommandRunner($inner, new GeneratedCleaner($this->root, 1, 0), function ($l) use (&$logged) {
+            $logged[] = $l;
+        }, 0);
+        $runner->magento(['setup:di:compile']);
+        $this->assertSame(3, $inner->calls);
+        $this->assertSame([true, true, true], $inner->cleanBefore);
+        $this->assertCount(2, $logged);
+    }
+
+    public function testStopsAfterTwoRetriesAndRethrows(): void
+    {
+        $inner = $this->inner(99);
+        $runner = new RetryingCommandRunner($inner, new GeneratedCleaner($this->root, 1, 0), null, 0);
+        $this->expectException(UpgradeRejected::class);
+        try {
+            $runner->magento(['setup:di:compile']);
+        } finally {
+            $this->assertSame(3, $inner->calls);
+        }
+    }
+
+    public function testOtherFailuresAreNotRetried(): void
+    {
+        $inner = $this->inner(0, 'Allowed memory size exhausted');
+        $inner->fail = 1;
+        $runner = new RetryingCommandRunner($inner, new GeneratedCleaner($this->root, 1, 0), null, 0);
+        try {
+            $runner->magento(['setup:di:compile']);
+            $this->fail('should throw');
+        } catch (UpgradeRejected $e) {
+            $this->assertSame(1, $inner->calls);
+        }
+    }
+
+    public function testOtherCommandsPassThroughUntouched(): void
+    {
+        $inner = $this->inner(0);
+        (new RetryingCommandRunner($inner, new GeneratedCleaner($this->root, 1, 0), null, 0))->magento(['cache:flush']);
+        $this->assertSame(1, $inner->calls);
+        $this->assertDirectoryExists($this->root . '/generated/code');
+    }
+
+    public function testProcessRunnerLogsOutputTailWithoutSecrets(): void
+    {
+        $logged = [];
+        mkdir($this->root . '/bin');
+        file_put_contents(
+            $this->root . '/bin/magento',
+            '<?php fwrite(STDERR, str_repeat("e", 900) . "\nlicense_key=ABC123SECRET\nrmdir(x): Directory not empty\n"); exit(2);'
+        );
+        $runner = new ShellCommandRunner(PHP_BINARY, $this->root, function ($l) use (&$logged) {
+            $logged[] = $l;
+        });
+        try {
+            $runner->magento(['setup:di:compile']);
+            $this->fail('should throw');
+        } catch (UpgradeRejected $e) {
+            $this->assertStringContainsString('Directory not empty', $e->getMessage());
+        }
+        $this->assertCount(1, $logged);
+        $this->assertStringContainsString('Directory not empty', $logged[0]);
+        $this->assertStringNotContainsString('ABC123SECRET', $logged[0]);
+        $this->assertLessThanOrEqual(530, strlen($logged[0]));
+    }
+
+    public function testProcessRunnerReturnsOutputOnSuccess(): void
+    {
+        mkdir($this->root . '/bin');
+        file_put_contents($this->root . '/bin/magento', '<?php echo "ok ", $argv[1];');
+        $this->assertSame('ok cache:flush', (new ShellCommandRunner(PHP_BINARY, $this->root))->magento(['cache:flush']));
+    }
+
+    public function testGroupTitlesAreSpecificInEveryLanguage(): void
+    {
+        $xml = (string) file_get_contents(__DIR__ . '/../../../../etc/adminhtml/system.xml');
+        foreach (['Authorization', 'Updates', 'General'] as $generic) {
+            $this->assertStringNotContainsString('<label>' . $generic . '</label>', $xml);
+        }
+        foreach (['en_US', 'es_ES', 'zh_Hans_CN'] as $locale) {
+            $csv = (string) file_get_contents(__DIR__ . '/../../../../i18n/' . $locale . '.csv');
+            foreach (['Store authorization', 'Plugin updates', 'Bar settings'] as $title) {
+                $this->assertStringContainsString('"' . $title . '",', $csv, $locale . ' ' . $title);
+            }
+        }
+    }
+
+    private function inner(int $failTimes, string $message = 'rmdir(generated/code/Magento): Directory not empty'): object
+    {
+        $root = $this->root;
+        return new class ($failTimes, $message, $root) implements CommandRunner {
+            public $calls = 0;
+            public $fail;
+            public $cleanBefore = [];
+            private $message;
+            private $root;
+
+            public function __construct(int $fail, string $message, string $root)
+            {
+                $this->fail = $fail;
+                $this->message = $message;
+                $this->root = $root;
+            }
+
+            public function magento(array $arguments): string
+            {
+                $this->calls++;
+                $this->cleanBefore[] = !is_dir($this->root . '/generated/code');
+                // simulate a web request writing a class right after the clean-up
+                if ($this->calls <= $this->fail) {
+                    @mkdir($this->root . '/generated/code/Magento', 0777, true);
+                    throw new UpgradeRejected('COMMAND_FAILED', $this->message);
+                }
+                return '';
+            }
+        };
+    }
+}

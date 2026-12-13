@@ -126,7 +126,7 @@ class WiringTest extends TestCase
                 }
             }
         }
-        $this->assertContains('Authorization', array_keys($rows));
+        $this->assertContains('Store authorization', array_keys($rows));
     }
 
     public function testEveryTextTheScriptUsesComesFromThePhpTexts(): void
