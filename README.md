@@ -75,13 +75,14 @@ For the automatic threshold, enable Stores > Configuration > Sales > Delivery Me
 | Other Luma-based themes | This module only | Usually work; if the bar does not appear, set a **custom position** (see `docs/THEMES.md`) |
 | Headless storefronts (PWA Studio, Next.js, Vue Storefront, React) | Not supported | The module renders inside the Magento storefront |
 
-Without the Hyvä compatibility package the bar does not appear on a Hyvä store (no error is shown). Details, the CSP note and the custom-position steps: [`docs/THEMES.md`](docs/THEMES.md).
+Without the Hyvä compatibility package the bar does not appear on a Hyvä store (no error is shown). The one-click upgrade does not update the Hyvä package: use the release's `getdropflow-module-free-shipping-bar-hyva-<version>-upgrade.zip`. Every release lists a `SHA256SUMS.txt` for all its zips. Details, the CSP note and the custom-position steps: [`docs/THEMES.md`](docs/THEMES.md).
 
 ## Compatibility
 Magento Open Source / Adobe Commerce 2.4.x, PHP 8.1+.
 
 ## Tests
 Unit tests need only PHPUnit 10 (no Magento): `FSB_AUTOLOAD=/path/to/vendor/autoload.php phpunit`.
+Script tests (no PHPUnit): `node Test/js/hyva-bar.test.js` and `bash Test/shell/release-assets.test.sh` (builds the release folder twice and checks names, checksums, versions and that both builds are byte-identical).
 
 ## License
 MIT. Made by [GetDropFlow](https://getdropflow.com).

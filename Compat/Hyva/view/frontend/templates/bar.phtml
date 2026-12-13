@@ -12,11 +12,13 @@ $initialState = $block->getData('initial_state');
 $position = (string) $block->getData('position');
 $kind = (string) ($block->getData('kind') ?: 'page');
 ?>
+<?php if (!$initialState || $initialState->claimAssets()): ?>
 <link rel="stylesheet"
       href="<?= $escaper->escapeUrl($block->getViewFileUrl('GetDropFlow_FreeShippingBar::css/bar.css')) ?>">
 <script src="<?= $escaper->escapeUrl(
     $block->getViewFileUrl('GetDropFlow_FreeShippingBarHyva::js/hyva-bar.js')
 ) ?>"></script>
+<?php endif; ?>
 <div class="gdf-fsb-mount"
      data-gdf-mount="fsb_<?= $escaper->escapeHtmlAttr($position) ?>"
      data-position="<?= $escaper->escapeHtmlAttr($position) ?>"

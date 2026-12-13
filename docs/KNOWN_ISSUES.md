@@ -46,3 +46,14 @@ Every problem found in testing is recorded here and assigned to a fix.
 - 496-1: written and checked in the cloud only (PHP 8.3 lint, a stand-in test runner for the new tests, package build for both channels). **PHPUnit and a real Magento were not available: ASUS must run the full unit suite and check the three new cards on the preview store (1.2.0 package) before any release.**
 - 496-2: "Invite friends and earn" (referral card, as in the Personalizer License page) is NOT in this version: the referral component is a separate, large shared component and its server side is per product. Promo slot = signed promo card from the announcements feed + the "More tools" list. Decision for window A.
 - 496-3: the usage server accepts the product `shipping-bar` and has no numeric usage key for it, so the check-in carries versions, country and language only. A report needs the store to be bound to a license on the server (409 not_bound is retried daily).
+
+## web/910 - Hyva package review items (from web/909, cloud draft, not run on a real Hyva store)
+| No. | Problem | Fix | Status |
+|---|---|---|---|
+| H909-1 | Hyva package had a manual-install zip only, no upgrade package (rule 6/6b). | `release-assets.sh` builds `...-hyva-<version>-upgrade.zip` with `UPGRADE.txt`; the main upgrade package and release notes tell Hyva stores to update the compat module too (355-M4 stays: one-click does not update it). | Fixed in this branch (draft) |
+| H909-2 | No checksums for the packages. | `SHA256SUMS.txt` for every zip; Hyva package listed in `RELEASE-NOTES.md`. | Fixed in this branch (draft) |
+| H909-3 | Zip bytes differed on every build. | Fixed time stamps and permissions, sorted entries, `zip -X`; upgrade zips written with fixed stamps. Test builds twice and compares. | Fixed in this branch (draft) |
+| H909-4 | Version in two places. | Only the root `composer.json`; the Hyva zip gets it stamped in; the build stops if a different version is still written in `Compat/Hyva/composer.json`. | Fixed in this branch (draft) |
+| H909-5 | Stylesheet and script printed once per mount point (3x on the cart page); refresh flag per script run. | Printed once per page (`InitialState::claimAssets()`); flag lives on `window`. | Fixed in code; needs ASUS Hyva check (case 7 of web/909) |
+| H909-6 | Hyva README out of date. | Updated. `docs/THEMES.md` test table to be updated after the real-store run. | Partly fixed |
+| H909-7 | 1.2.0 Hyva package never run on a real Hyva store; tests missing. | Tests T1-T5 added (T6 = ASUS). | Open: ASUS Hyva run (fsb247h, default and default-csp) |

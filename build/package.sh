@@ -21,8 +21,14 @@ for arg in "$@"; do
     esac
 done
 
+# The ONE place the version is defined is the root composer.json. The Hyva package takes it from there at build time.
 VERSION=$(php -r 'echo json_decode(file_get_contents("composer.json"))->version;')
 if [ "$MODULE" = hyva ]; then
+    HV=$(php -r '$j=json_decode(file_get_contents("Compat/Hyva/composer.json")); echo $j->version ?? "";')
+    if [ -n "$HV" ] && [ "$HV" != "$VERSION" ]; then
+        echo "ERROR: Compat/Hyva/composer.json says version $HV but composer.json says $VERSION. Define the version only in composer.json." >&2
+        exit 1
+    fi
     NAME=getdropflow-module-free-shipping-bar-hyva; TOP=FreeShippingBarHyva; SRC=Compat/Hyva
     FILES=(ViewModel etc view registration.php composer.json README.md)
 else
@@ -34,7 +40,13 @@ STAGE="dist/stage-${MODULE}-${CHANNEL}"
 
 rm -rf "$STAGE"; mkdir -p "$STAGE/$TOP"
 for f in "${FILES[@]}"; do cp -R "$SRC/$f" "$STAGE/$TOP/"; done
-[ "$MODULE" = hyva ] && cp LICENSE "$STAGE/$TOP/LICENSE"
+if [ "$MODULE" = hyva ]; then
+    cp LICENSE "$STAGE/$TOP/LICENSE"
+    # stamp the single version into the packaged composer.json (key order kept, "version" goes after "type")
+    php -r '$f=$argv[1]; $j=json_decode(file_get_contents($f), true, 512, JSON_THROW_ON_ERROR); $o=[];
+        foreach ($j as $k=>$v) { if ($k==="version") { continue; } $o[$k]=$v; if ($k==="type") { $o["version"]=$argv[2]; } }
+        file_put_contents($f, json_encode($o, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)."\n");' "$STAGE/$TOP/composer.json" "$VERSION"
+fi
 find "$STAGE" -name '.DS_Store' -delete
 MOD="$STAGE/$TOP"
 
@@ -93,11 +105,15 @@ fi
 while IFS= read -r f; do php -l "$f" >/dev/null; done < <(find "$MOD" -name '*.php')
 php -r 'json_decode(file_get_contents($argv[1]), false, 512, JSON_THROW_ON_ERROR);' "$MOD/composer.json"
 
+# Reproducible zip: same sources give the same bytes (fixed time stamps, fixed permissions, sorted entries, no extra fields).
+find "$STAGE" -type d -exec chmod 755 {} +
+find "$STAGE" -type f -exec chmod 644 {} +
+find "$STAGE" -exec touch -h -d "@${FSB_ZIP_EPOCH:-1767225600}" {} +
 mkdir -p dist && rm -f "$OUT"
 if [ "$CHANNEL" = marketplace ]; then
-    (cd "$MOD" && zip -qr "../../../$OUT" .)
+    (cd "$MOD" && find . -type f | LC_ALL=C sort | TZ=UTC zip -X -q -@ "../../../$OUT")
 else
-    (cd "$STAGE" && zip -qr "../../$OUT" "$TOP")
+    (cd "$STAGE" && find "$TOP" -type f | LC_ALL=C sort | TZ=UTC zip -X -q -@ "../../$OUT")
 fi
 rm -rf "$STAGE"
 SIZE=$(wc -c < "$OUT")
