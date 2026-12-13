@@ -3,6 +3,8 @@
  * Copyright (c) GetDropFlow. Licensed under the MIT License.
  * Hyva (Alpine.js) version of the free shipping bar. CSP friendly: the logic lives in an external file and
  * the directives below only use property and method names.
+ * The stylesheet is NOT printed here: it is a <head> asset (main module default.xml and hyva_default.xml, merged by Magento
+ * into one link). Only the script is printed here, once per page.
  *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \Magento\Framework\Escaper $escaper
@@ -13,8 +15,6 @@ $position = (string) $block->getData('position');
 $kind = (string) ($block->getData('kind') ?: 'page');
 ?>
 <?php if (!$initialState || $initialState->claimAssets()): ?>
-<link rel="stylesheet"
-      href="<?= $escaper->escapeUrl($block->getViewFileUrl('GetDropFlow_FreeShippingBar::css/bar.css')) ?>">
 <script src="<?= $escaper->escapeUrl(
     $block->getViewFileUrl('GetDropFlow_FreeShippingBarHyva::js/hyva-bar.js')
 ) ?>"></script>

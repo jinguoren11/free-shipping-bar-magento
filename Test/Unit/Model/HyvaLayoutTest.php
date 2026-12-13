@@ -96,6 +96,17 @@ class HyvaLayoutTest extends TestCase
         $this->assertFileExists(self::ROOT . '/Compat/Hyva/view/frontend/web/js/hyva-bar.js');
         $phtml = (string) file_get_contents(self::ROOT . '/Compat/Hyva/view/frontend/templates/bar.phtml');
         $this->assertStringContainsString('GetDropFlow_FreeShippingBarHyva::js/hyva-bar.js', $phtml);
-        $this->assertStringContainsString('claimAssets()', $phtml, 'script and stylesheet are printed once per page');
+        $this->assertStringContainsString('claimAssets()', $phtml, 'the script is printed once per page');
+        $this->assertStringNotContainsString('<link', $phtml, 'the stylesheet is a head asset, never printed by the template');
+        $this->assertStringNotContainsString('bar.css', $phtml);
+    }
+
+    public function testStylesheetIsAHeadAssetOfBothModulesWithTheSamePath(): void
+    {
+        $hyva = $this->layout('hyva_default')->xpath('//head/css');
+        $this->assertCount(1, $hyva);
+        $this->assertSame('GetDropFlow_FreeShippingBar::css/bar.css', (string) $hyva[0]['src']);
+        $main = simplexml_load_file(self::ROOT . '/view/frontend/layout/default.xml')->xpath('//head/css');
+        $this->assertSame((string) $main[0]['src'], (string) $hyva[0]['src'], 'same path so Magento prints one link');
     }
 }
