@@ -154,3 +154,5 @@
 "Grow","Grow"
 "Advanced","Advanced"
 "Plus","Plus"
+"The shop is in maintenance mode right now, so the update check could not run. Nothing was changed. Wait until maintenance mode is over and try again, or add your IP address to the maintenance mode exemption list.","商店正在维护，所以无法检查更新。没有任何改动。请等维护结束后再试，或把你的 IP 加入维护模式豁免名单。"
+"The shop did not give a normal answer. Nothing was changed. Try again in a few minutes.","商店没有给出正常的回答。没有任何改动。请几分钟后再试。"

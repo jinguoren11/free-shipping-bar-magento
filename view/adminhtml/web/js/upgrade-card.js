@@ -143,15 +143,18 @@ define(['jquery'], function ($) {
             }).done(function (data) {
                 failures = 0;
                 done(data);
-            }).fail(function () {
+            }).fail(function (xhr) {
                 var busy = state.status && (state.status.state === 'running' || state.status.state === 'queued');
 
                 // while the shop is in maintenance mode the answer is a 503 page: keep asking, quietly
                 failures += 1;
                 if (busy && failures < maxFailures) {
                     render($.extend({}, state, {offline: true}));
+                } else if (xhr && xhr.status === 503) {
+                    // web/872: Magento's own maintenance page (the admin IP is not on the exemption list): say so, not "download failed"
+                    render($.extend({}, state, {error: 'SHOP_IN_MAINTENANCE'}));
                 } else {
-                    render($.extend({}, state, {error: 'DOWNLOAD_FAILED'}));
+                    render($.extend({}, state, {error: 'UNEXPECTED_RESPONSE'}));
                 }
             });
         };

@@ -112,6 +112,8 @@ class UpgradeCard extends Field
                 'BAD_SIGNATURE' => (string) __('The version information is not signed by the author. Nothing was changed.'),
                 'BAD_MANIFEST' => (string) __('The version information could not be read.'),
                 'BAD_URL' => (string) __('The download address is not an allowed address.'),
+                'SHOP_IN_MAINTENANCE' => (string) __('The shop is in maintenance mode right now, so the update check could not run. Nothing was changed. Wait until maintenance mode is over and try again, or add your IP address to the maintenance mode exemption list.'),
+                'UNEXPECTED_RESPONSE' => (string) __('The shop did not give a normal answer. Nothing was changed. Try again in a few minutes.'),
                 'DOWNLOAD_FAILED' => (string) __('The download did not work. Try again later.'),
                 'BAD_SIZE' => (string) __('The downloaded file has the wrong size. Nothing was changed.'),
                 'BAD_CHECKSUM' => (string) __('The downloaded file does not match its checksum, so it was not used. Nothing was changed.'),
