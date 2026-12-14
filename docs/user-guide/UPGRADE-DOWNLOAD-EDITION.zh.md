@@ -25,3 +25,15 @@
 - `getdropflow-module-free-shipping-bar-<版本号>-upgrade.zip`：升级包，用于已装此模块的店铺（相同的模块文件加 `UPGRADE.txt`）。**立即升级（一键）**按钮会替你完成；手动的话，用新文件夹替换旧文件夹，再执行第 6 步的命令。
 - `getdropflow-module-free-shipping-bar-hyva-<版本号>-direct.zip` 和 `...-hyva-<版本号>-upgrade.zip`：Hyvä 兼容模块的同样两个包（仅 Hyvä 主题的店铺需要）。手动升级主模块时，也请替换 Hyvä 模块文件夹。
 - `SHA256SUMS.txt` 列出每个 zip 的校验和。安装前先核对：`sha256sum -c SHA256SUMS.txt`（Windows：`certutil -hashfile <文件> SHA256`）。
+
+## 卸载下载版
+如果你是用 zip 安装的（解压到 `app/code/GetDropFlow/FreeShippingBar`，不是 Composer），请这样卸载（已在真实店铺实测）：
+```
+bin/magento module:disable GetDropFlow_FreeShippingBar
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+rm -rf app/code/GetDropFlow/FreeShippingBar
+bin/magento setup:di:compile
+bin/magento cache:flush
+```
+装了 Hyvä 兼容模块的话，先执行 `bin/magento module:disable GetDropFlow_FreeShippingBarHyva`，并把 `app/code/GetDropFlow/FreeShippingBarHyva` 也删掉。开发者模式下 `setup:di:compile` 可以不做。`core_config_data` 里会留下约 17 条 `getdropflow_fsb/*` 配置：这是 Magento 的正常行为，没有害处，重新安装时会继续使用。

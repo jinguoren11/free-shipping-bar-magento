@@ -25,3 +25,15 @@ La primera instalación siempre es manual; la actualización de un clic funciona
 - `getdropflow-module-free-shipping-bar-<versión>-upgrade.zip`: paquete de actualización, para una tienda que ya tiene el módulo (los mismos archivos más `UPGRADE.txt`). El botón **Actualizar ahora (un clic)** lo hace por ti; a mano, reemplaza la carpeta antigua por la nueva y ejecuta los comandos del paso 6.
 - `getdropflow-module-free-shipping-bar-hyva-<versión>-direct.zip` y `...-hyva-<versión>-upgrade.zip`: los mismos dos paquetes para el módulo de compatibilidad Hyvä (solo para tiendas con un tema Hyvä). Al actualizar el módulo principal a mano, reemplaza también la carpeta del módulo Hyvä.
 - `SHA256SUMS.txt` contiene la suma de verificación de cada zip. Compruébala antes de instalar: `sha256sum -c SHA256SUMS.txt` (Windows: `certutil -hashfile <archivo> SHA256`).
+
+## Desinstalar la edición de descarga
+Si instalaste desde el zip (descomprimido en `app/code/GetDropFlow/FreeShippingBar`, no con Composer), desinstala así (probado en una tienda real):
+```
+bin/magento module:disable GetDropFlow_FreeShippingBar
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+rm -rf app/code/GetDropFlow/FreeShippingBar
+bin/magento setup:di:compile
+bin/magento cache:flush
+```
+Si tienes el módulo de compatibilidad Hyvä, ejecuta antes `bin/magento module:disable GetDropFlow_FreeShippingBarHyva` y borra también `app/code/GetDropFlow/FreeShippingBarHyva`. En modo desarrollador los pasos `setup:di:compile` no hacen falta. En `core_config_data` quedan unas 17 filas `getdropflow_fsb/*`: es el comportamiento normal de Magento, no molesta y se vuelven a usar si reinstalas.

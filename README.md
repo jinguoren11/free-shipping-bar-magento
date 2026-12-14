@@ -49,6 +49,17 @@ bin/magento setup:static-content:deploy -f
 bin/magento cache:flush
 ```
 
+### Uninstalling (download edition, unzipped into `app/code`)
+```
+bin/magento module:disable GetDropFlow_FreeShippingBar
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+rm -rf app/code/GetDropFlow/FreeShippingBar
+bin/magento setup:di:compile
+bin/magento cache:flush
+```
+With the Hyvä module, also run `bin/magento module:disable GetDropFlow_FreeShippingBarHyva` first and delete its folder. Details: `docs/user-guide/UPGRADE-DOWNLOAD-EDITION.en.md`.
+
 ### Upgrading
 - **Download edition**: Stores > Configuration > Sales > Free Shipping Progress Bar > press **Check for updates**, then one click. It backs up the old version, upgrades, and puts everything back automatically if anything goes wrong.
   It reads the public latest-release information of this GitHub repository (result cached), only when you press the button; it sends no store data. *(One-click upgrade is being finished; until it is released, upgrade by repeating the manual install with the new zip.)*

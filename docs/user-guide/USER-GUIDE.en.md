@@ -47,6 +47,17 @@ Updates are delivered through Adobe Commerce Marketplace, the same way as the in
 
 To uninstall: `bin/magento module:disable GetDropFlow_FreeShippingBar`, then `composer remove getdropflow/module-free-shipping-bar`, then `bin/magento setup:upgrade` and `bin/magento cache:flush`. The module creates no database tables.
 
+**Uninstalling the download edition (unzipped into `app/code/GetDropFlow/FreeShippingBar`, not installed with Composer):** run these in your Magento folder, in this order (tested on a real store; the shop and admin keep working and no bar markup is left on the pages):
+```
+bin/magento module:disable GetDropFlow_FreeShippingBar
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+rm -rf app/code/GetDropFlow/FreeShippingBar
+bin/magento setup:di:compile
+bin/magento cache:flush
+```
+If you also installed the Hyvä compatibility module, run `bin/magento module:disable GetDropFlow_FreeShippingBarHyva` before the first `setup:upgrade` and delete `app/code/GetDropFlow/FreeShippingBarHyva` together with the other folder. In developer mode the two `setup:di:compile` steps are not needed. Your saved settings stay in the database (about 17 rows starting with `getdropflow_fsb/` in the table `core_config_data`); this is normal Magento behavior and harmless, and they are used again if you install the module later.
+
 ## Authorization (download edition only)
 
 The download edition (GitHub / getdropflow.com, version 1.1.0 and later) must be authorized once with a free GetDropFlow account before the bar is shown. The Marketplace edition described in this guide needs no authorization and never contacts any website. Guide for the download edition: `AUTHORIZATION.en.md` (also in Spanish and Chinese).
