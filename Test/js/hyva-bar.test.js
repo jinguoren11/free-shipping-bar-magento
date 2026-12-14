@@ -14,7 +14,7 @@ global.window.dispatchEvent = (e) => { events.push(e.type); };
 global.window.addEventListener = () => {};
 const docState = {target: null};
 global.document = {querySelector: () => docState.target};
-require(path.join(__dirname, '../../Compat/Hyva/view/frontend/web/js/hyva-bar.js'));
+require(path.join(__dirname, '../../Compat/Hyva/view/frontend/web/js/hyva-bar-v120.js'));
 assert.ok(factory, 'component registered');
 
 function make(attrs, store) {

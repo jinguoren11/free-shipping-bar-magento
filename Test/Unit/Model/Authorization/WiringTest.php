@@ -68,7 +68,7 @@ class WiringTest extends TestCase
     {
         $script = $this->read('build/package.sh');
         foreach (['Model/Authorization', 'Plugin', 'etc/adminhtml/di.xml', 'Block/Adminhtml/System/Config/AuthorizeCard.php',
-                     'view/adminhtml/web/js/authorize-card.js'] as $p) {
+                     'view/adminhtml/web/js/authorize-card-v120.js'] as $p) {
             $this->assertStringContainsString($p, $script, $p);
         }
         $this->assertStringContainsString('Cron', $script);
@@ -131,7 +131,7 @@ class WiringTest extends TestCase
 
     public function testEveryTextTheScriptUsesComesFromThePhpTexts(): void
     {
-        $js = $this->read('view/adminhtml/web/js/authorize-card.js');
+        $js = $this->read('view/adminhtml/web/js/authorize-card-v120.js');
         $php = $this->read('Block/Adminhtml/System/Config/AuthorizeCard.php');
         preg_match_all('/\bt\.(\w+)/', $js, $m);
         $this->assertNotEmpty($m[1]);

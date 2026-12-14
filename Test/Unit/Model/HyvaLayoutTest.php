@@ -93,9 +93,9 @@ class HyvaLayoutTest extends TestCase
         }
         $this->assertSame($names, array_values(array_unique($names)));
         $this->assertFileExists(self::ROOT . '/Compat/Hyva/view/frontend/templates/bar.phtml');
-        $this->assertFileExists(self::ROOT . '/Compat/Hyva/view/frontend/web/js/hyva-bar.js');
+        $this->assertFileExists(self::ROOT . '/Compat/Hyva/view/frontend/web/js/hyva-bar-v120.js');
         $phtml = (string) file_get_contents(self::ROOT . '/Compat/Hyva/view/frontend/templates/bar.phtml');
-        $this->assertStringContainsString('GetDropFlow_FreeShippingBarHyva::js/hyva-bar.js', $phtml);
+        $this->assertStringContainsString('GetDropFlow_FreeShippingBarHyva::js/hyva-bar-v120.js', $phtml);
         $this->assertStringContainsString('claimAssets()', $phtml, 'the script is printed once per page');
         $this->assertStringNotContainsString('<link', $phtml, 'the stylesheet is a head asset, never printed by the template');
         $this->assertStringNotContainsString('bar.css', $phtml);

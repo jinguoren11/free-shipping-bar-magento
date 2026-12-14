@@ -113,7 +113,7 @@ class UpgradeTextsTest extends TestCase
 
     public function testCardScriptStaysQuietDuringMaintenanceMode(): void
     {
-        $js = $this->source('view/adminhtml/web/js/upgrade-card.js');
+        $js = $this->source('view/adminhtml/web/js/upgrade-card-v120.js');
         $this->assertStringContainsString('global: false', $js, 'a 503 must not raise the red Magento error bar');
         $this->assertStringContainsString('t.steps', $js, 'step names are shown translated');
         $this->assertStringContainsString("'queued'", $js);

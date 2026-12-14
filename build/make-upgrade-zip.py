@@ -17,6 +17,7 @@ MAIN = (
     "Easiest: Stores > Configuration > Sales > Free Shipping Progress Bar > Updates > Check for updates > Upgrade now (one click).\n"
     "By hand (when there is no button): put the store in maintenance mode, replace the folder app/code/GetDropFlow/FreeShippingBar with this FreeShippingBar folder\n"
     "(overwrite, do not keep the old folder next to it), then delete the old static files of the module (rm -rf pub/static/*/*/*/*/GetDropFlow_FreeShippingBar var/view_preprocessed/pub/static/*/*/*/*/GetDropFlow_FreeShippingBar; static-content:deploy -f does not replace older files with the same name), then run: php bin/magento setup:upgrade, setup:di:compile, setup:static-content:deploy -f, cache:flush, maintenance:disable.\n"
+    "Upgrading from 1.1.0 (one click or by hand)? If the settings card looks wrong afterwards, redeploy the static files: php bin/magento setup:static-content:deploy -f && php bin/magento cache:flush\n"
     "Your settings and your authorization are kept. New install? Use the -direct.zip package instead.\n"
     "Hyva theme? The one-click upgrade does NOT update the Hyva compatibility module: also install the matching -hyva-%s-upgrade.zip (see its UPGRADE.txt).\n"
 )

@@ -200,8 +200,8 @@ class UpgradeEngineTest extends TestCase
     public function testUpgradeDeletesOnlyThisModulesOldStaticFiles(): void
     {
         $mine = [
-            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/upgrade-card.js',
-            '/pub/static/frontend/Magento/luma/es_ES/GetDropFlow_FreeShippingBar/js/view/bar.js',
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/upgrade-card-v120.js',
+            '/pub/static/frontend/Magento/luma/es_ES/GetDropFlow_FreeShippingBar/js/view/bar-v120.js',
             '/var/view_preprocessed/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/x.js',
         ];
         $others = [

@@ -75,10 +75,10 @@ for rel in ['Block/Adminhtml/System/Config/UpgradeCard.php',
             'Block/Adminhtml/System/Config/UsageCard.php',
             'Block/Adminhtml/System/Config/PackagesCard.php',
             'view/adminhtml/web/js/usage-card.js',
-            'view/adminhtml/web/js/authorize-card.js',
+            'view/adminhtml/web/js/authorize-card-v120.js',
             'Block/Adminhtml/System/Config/StarLink.php',
             'view/adminhtml/templates/upgrade-card.phtml',
-            'view/adminhtml/web/js/upgrade-card.js']:
+            'view/adminhtml/web/js/upgrade-card-v120.js']:
     f = root / rel
     if f.exists():
         f.unlink()

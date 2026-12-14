@@ -16,7 +16,7 @@ $kind = (string) ($block->getData('kind') ?: 'page');
 ?>
 <?php if (!$initialState || $initialState->claimAssets()): ?>
 <script src="<?= $escaper->escapeUrl(
-    $block->getViewFileUrl('GetDropFlow_FreeShippingBarHyva::js/hyva-bar.js')
+    $block->getViewFileUrl('GetDropFlow_FreeShippingBarHyva::js/hyva-bar-v120.js')
 ) ?>"></script>
 <?php endif; ?>
 <div class="gdf-fsb-mount"
