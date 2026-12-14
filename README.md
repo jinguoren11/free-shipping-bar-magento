@@ -56,8 +56,13 @@ bin/magento setup:upgrade
 bin/magento setup:di:compile
 rm -rf app/code/GetDropFlow/FreeShippingBar
 bin/magento setup:di:compile
+bin/magento setup:static-content:deploy -f en_US es_ES
 bin/magento cache:flush
 ```
+**Production mode: the `setup:static-content:deploy -f` line is required** (replace `en_US es_ES` by the languages of all your store views and all your admin users), and so is the final `cache:flush`. Without them the storefront and the admin answer with error 500 ("Unable to retrieve deployment version of static files from the file system"), because removing the module empties `pub/static`. Developer mode does not need the `di:compile` and static deploy lines.
+
+**What stays behind** (harmless; used again if you reinstall): the line `'GetDropFlow_FreeShippingBar' => 0,` in `app/etc/config.php`, and about 16 rows `getdropflow_fsb/*` in the table `core_config_data`. To remove them completely, back up first, delete the `=> 0` line(s) from `config.php` and run `DELETE FROM core_config_data WHERE path LIKE 'getdropflow\_fsb/%';`, then `bin/magento cache:flush`.
+
 With the Hyvä module, also run `bin/magento module:disable GetDropFlow_FreeShippingBarHyva` first and delete its folder. Details: `docs/user-guide/UPGRADE-DOWNLOAD-EDITION.en.md`.
 
 ### Upgrading

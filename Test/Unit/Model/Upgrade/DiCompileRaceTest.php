@@ -123,10 +123,70 @@ class DiCompileRaceTest extends TestCase
         } catch (UpgradeRejected $e) {
             $this->assertStringContainsString('Directory not empty', $e->getMessage());
         }
-        $this->assertCount(1, $logged);
+        // web/1001: the one-line summary first, then the last lines of the output one per log line
+        $this->assertGreaterThan(1, count($logged));
         $this->assertStringContainsString('Directory not empty', $logged[0]);
-        $this->assertStringNotContainsString('ABC123SECRET', $logged[0]);
         $this->assertLessThanOrEqual(530, strlen($logged[0]));
+        $this->assertStringNotContainsString('ABC123SECRET', implode("\n", $logged));
+        $this->assertStringContainsString('Directory not empty', implode("\n", $logged));
+    }
+
+    /** web/1001 N992-3: the last 40 lines of a failing command go to upgrade.log, without secrets or e-mails. */
+    public function testFailingCommandLogsLast40LinesRedacted(): void
+    {
+        $logged = [];
+        mkdir($this->root . '/bin');
+        file_put_contents(
+            $this->root . '/bin/magento',
+            '<?php for ($i = 1; $i <= 100; $i++) { fwrite(STDERR, "line $i\n"); }'
+            . 'fwrite(STDERR, "mail owner@example.com password=hunter2 token: abcDEF123\n");'
+            . 'fwrite(STDERR, "db mysql://root:s3cret@localhost/x Authorization: Bearer abc.def.ghi\n");'
+            . 'fwrite(STDERR, "hash ' . str_repeat('a1', 30) . ' done\n"); exit(2);'
+        );
+        $runner = new ShellCommandRunner(PHP_BINARY, $this->root, function ($l) use (&$logged) {
+            $logged[] = $l;
+        });
+        try {
+            $runner->magento(['setup:di:compile']);
+            $this->fail('should throw');
+        } catch (UpgradeRejected $e) {
+            $this->assertSame('COMMAND_FAILED', $e->reason);
+            $this->assertStringNotContainsString('owner@example.com', $e->getMessage());
+        }
+        $all = implode("\n", $logged);
+        $lines = array_values(array_filter($logged, static function (string $l): bool {
+            return strpos($l, '  | ') === 0;
+        }));
+        $this->assertCount(40, $lines, 'exactly the last 40 lines');
+        $this->assertStringContainsString('line 100', implode("\n", $lines));
+        $this->assertStringNotContainsString('line 62', implode("\n", $lines), 'older than the last 40 lines');
+        foreach (['owner@example.com', 'hunter2', 'abcDEF123', 's3cret', 'abc.def.ghi', str_repeat('a1', 30)] as $secret) {
+            $this->assertStringNotContainsString($secret, $all, 'secret leaked into upgrade.log: ' . $secret);
+        }
+        $this->assertStringContainsString('***', $all);
+    }
+
+    public function testLastLinesKeepsShortOutputAndSkipsEmptyLines(): void
+    {
+        $this->assertSame(['a', 'b'], ShellCommandRunner::lastLines("a\n\n  \r\nb\n"));
+        $this->assertSame([], ShellCommandRunner::lastLines(''));
+        $this->assertCount(40, ShellCommandRunner::lastLines(implode("\n", range(1, 500))));
+        $long = ShellCommandRunner::lastLines(str_repeat('x y ', 400));
+        $this->assertLessThanOrEqual(404, strlen($long[0]));
+    }
+
+    public function testUpgradeCardTellsWhereTheLogIsInEveryLanguage(): void
+    {
+        $card = (string) file_get_contents(__DIR__ . '/../../../../Block/Adminhtml/System/Config/UpgradeCard.php');
+        $this->assertSame(1, preg_match("/'logHint' => \(string\) __\('([^']+)'\)/", $card, $m));
+        $this->assertStringContainsString('var/getdropflow_fsb_upgrade/upgrade.log', $m[1]);
+        foreach (['es_ES', 'zh_Hans_CN'] as $locale) {
+            $csv = (string) file_get_contents(__DIR__ . '/../../../../i18n/' . $locale . '.csv');
+            $this->assertStringContainsString('"' . $m[1] . '","', $csv, $locale . ' lacks the log hint');
+            $this->assertStringNotContainsString('"' . $m[1] . '","' . $m[1] . '"', $csv, $locale . ' not translated');
+        }
+        $js = (string) file_get_contents(__DIR__ . '/../../../../view/adminhtml/web/js/upgrade-card-v120.js');
+        $this->assertStringContainsString('t.logHint', $js);
     }
 
     public function testProcessRunnerReturnsOutputOnSuccess(): void

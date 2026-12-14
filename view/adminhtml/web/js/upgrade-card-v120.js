@@ -111,6 +111,9 @@ define(['jquery'], function ($) {
             } else if (s.state === 'needs_manual') {
                 $root.append(line(t.needsManual));
             }
+            if (s.state === 'failed' || s.state === 'rolled_back' || s.state === 'needs_manual') {
+                $root.append(line(t.logHint)); // web/1001 N992-3: where the technical details are
+            }
             if (data.newer && note) {
                 $root.append(line(t.notes + ' ' + note));
             }

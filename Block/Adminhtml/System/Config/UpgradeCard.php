@@ -95,6 +95,7 @@ class UpgradeCard extends Field
             'failed' => (string) __('The upgrade stopped before anything on your shop was changed. Your current version is untouched.'),
             'rolledBack' => (string) __('The upgrade did not work. Your previous version was put back.'),
             'needsManual' => (string) __('The upgrade stopped and the restore did not finish. The shop stays in maintenance mode: follow the restore steps in the user guide, or run "php bin/magento getdropflow:fsb:upgrade --recover" on the server.'),
+            'logHint' => (string) __('Technical details of what went wrong (for support) are in the file var/getdropflow_fsb_upgrade/upgrade.log on the server.'),
             'manual' => (string) __('You can still upgrade by hand: see "Updating the module" in the user guide.'),
             'confirm' => (string) __('Upgrade now? The current version is backed up and put back automatically if anything fails. The shop is in maintenance mode for a few minutes.'),
             'steps' => [

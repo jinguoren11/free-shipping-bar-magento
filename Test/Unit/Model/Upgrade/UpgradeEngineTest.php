@@ -289,6 +289,40 @@ class UpgradeEngineTest extends TestCase
         $this->assertSame('needs_manual', $service->statusSummary('1.0.5')['state']);
     }
 
+    /** web/1001 N992-5: a manual install over a one-click upgrade must not leave the old "Done" note behind. */
+    public function testResultOfAnotherVersionIsIgnored(): void
+    {
+        $calls = 0;
+        $file = $this->dir . '/var/work/status.json';
+        $status = new UpgradeStatus($file);
+        // installed 1.2.0 (manual install); the status still says "done, upgraded to 1.1.0"
+        $service = $this->service($this->fakeHttp('x', '{}', $calls), $this->fakeCommands(), '1.2.0');
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['from' => '1.0.0', 'to' => '1.1.0']);
+        $this->assertSame('idle', $service->statusSummary()['state'], 'installed != target: old result ignored');
+        $this->assertFileDoesNotExist($file);
+        // the same with a newer release known
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['to' => '1.1.0']);
+        $this->assertSame('idle', $service->statusSummary('1.3.0')['state']);
+        // done for exactly the installed version stays (right after a one-click upgrade)
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['to' => '1.2.0']);
+        $this->assertSame('done', $service->statusSummary()['state']);
+        // failed / rolled back: ignored once the installed version reached or passed the wanted one
+        $status->write(UpgradeStatus::ROLLED_BACK, 0, 0, '', 'back', ['to' => '1.2.0']);
+        $this->assertSame('idle', $service->statusSummary()['state'], 'wanted version is installed now');
+        $status->write(UpgradeStatus::FAILED, 0, 0, '', 'no', ['to' => '1.1.0']);
+        $this->assertSame('idle', $service->statusSummary()['state'], 'installed is newer than the wanted version');
+        // ...but kept while the wanted version is still not installed
+        $status->write(UpgradeStatus::ROLLED_BACK, 0, 0, '', 'back', ['to' => '1.3.0']);
+        $this->assertSame('rolled_back', $service->statusSummary()['state']);
+        // running / needs_manual / a status without a version are never touched
+        $status->write(UpgradeStatus::RUNNING, 1, 3, 'x', '', ['to' => '1.1.0']);
+        $this->assertSame('running', $service->statusSummary()['state']);
+        $status->write(UpgradeStatus::NEEDS_MANUAL, 0, 0, '', 'help', ['to' => '1.1.0']);
+        $this->assertSame('needs_manual', $service->statusSummary()['state']);
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok');
+        $this->assertSame('done', $service->statusSummary()['state']);
+    }
+
     public function testFailureAfterTheSwapPutsTheOldVersionBack(): void
     {
         $zip = $this->zipFor('1.0.1');

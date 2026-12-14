@@ -441,6 +441,10 @@ class UpgradeService
     public function statusSummary(?string $latest = null): array
     {
         $data = $this->status->read();
+        if ($this->isLeftOver($data)) {
+            $this->status->clear();
+            $data = $this->status->read();
+        }
         if ($latest === null || $latest === '' || !$this->parser->isNewer($latest, $this->currentVersion)) {
             return $data;
         }
@@ -455,6 +459,32 @@ class UpgradeService
             return $this->status->read();
         }
         return $data;
+    }
+
+    /**
+     * web/1001 (N992-5): a finished result that does not belong to the version installed now is old news, for
+     * example after a manual install of another version over a one-click upgrade. "done" is only true while the
+     * installed version is the one it names; "failed" / "rolled back" only matter while the version they wanted
+     * is still not installed (installed version >= wanted version: nothing to report). Without a version in the
+     * status there is nothing to compare, the result stays.
+     *
+     * @param array $data
+     * @return bool
+     */
+    private function isLeftOver(array $data): bool
+    {
+        $to = (string) ($data['to'] ?? '');
+        $state = (string) ($data['state'] ?? '');
+        if ($to === '' || $this->currentVersion === '') {
+            return false;
+        }
+        if ($state === UpgradeStatus::DONE) {
+            return $to !== $this->currentVersion;
+        }
+        if (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK], true)) {
+            return !$this->parser->isNewer($to, $this->currentVersion);
+        }
+        return false;
     }
 
     /**

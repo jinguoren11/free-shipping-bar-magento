@@ -45,7 +45,7 @@ If your store is in production mode, run all the commands above. In developer mo
 
 Updates are delivered through Adobe Commerce Marketplace, the same way as the installation (Composer). Run `composer update getdropflow/module-free-shipping-bar`, then `bin/magento setup:upgrade`, `bin/magento setup:di:compile`, `bin/magento setup:static-content:deploy -f` and `bin/magento cache:flush`. **The extension never downloads or replaces code by itself and never contacts other websites.** Your settings are kept.
 
-To uninstall: `bin/magento module:disable GetDropFlow_FreeShippingBar`, then `composer remove getdropflow/module-free-shipping-bar`, then `bin/magento setup:upgrade` and `bin/magento cache:flush`. The module creates no database tables.
+To uninstall: `bin/magento module:disable GetDropFlow_FreeShippingBar`, then `composer remove getdropflow/module-free-shipping-bar`, then `bin/magento setup:upgrade` and `bin/magento cache:flush`. **In production mode also run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy -f <languages of your store views and admin users>` before the final `cache:flush`; without it the storefront and the admin show error 500 ("Unable to retrieve deployment version of static files").** The module creates no database tables; your settings (about 16 `getdropflow_fsb/*` rows in `core_config_data`) and the line `'GetDropFlow_FreeShippingBar' => 0` in `app/etc/config.php` stay behind. How to remove them is explained below.
 
 **Uninstalling the download edition (unzipped into `app/code/GetDropFlow/FreeShippingBar`, not installed with Composer):** run these in your Magento folder, in this order (tested on a real store; the shop and admin keep working and no bar markup is left on the pages):
 ```
@@ -54,9 +54,16 @@ bin/magento setup:upgrade
 bin/magento setup:di:compile
 rm -rf app/code/GetDropFlow/FreeShippingBar
 bin/magento setup:di:compile
+bin/magento setup:static-content:deploy -f en_US es_ES
 bin/magento cache:flush
 ```
-If you also installed the Hyvä compatibility module, run `bin/magento module:disable GetDropFlow_FreeShippingBarHyva` before the first `setup:upgrade` and delete `app/code/GetDropFlow/FreeShippingBarHyva` together with the other folder. In developer mode the two `setup:di:compile` steps are not needed. Your saved settings stay in the database (about 17 rows starting with `getdropflow_fsb/` in the table `core_config_data`); this is normal Magento behavior and harmless, and they are used again if you install the module later.
+If you also installed the Hyvä compatibility module, run `bin/magento module:disable GetDropFlow_FreeShippingBarHyva` before the first `setup:upgrade` and delete `app/code/GetDropFlow/FreeShippingBarHyva` together with the other folder. **Production mode: the `setup:static-content:deploy -f` step is required.** Removing the module empties `pub/static`; if you skip the deploy and the final cache flush, the storefront **and** the admin answer with an error 500 ("Unable to retrieve deployment version of static files from the file system"). Replace `en_US es_ES` by every language used by your store views **and by your admin users** (an admin whose interface language is missing gets broken pages in that language). In developer mode the `setup:di:compile` and static deploy steps are not needed.
+
+**What stays behind after uninstalling** (normal Magento behavior, harmless, used again if you reinstall):
+- `app/etc/config.php` keeps the line `'GetDropFlow_FreeShippingBar' => 0,` (and `'GetDropFlow_FreeShippingBarHyva' => 0,` if you had the Hyvä module).
+- The table `core_config_data` keeps about 16 rows whose `path` starts with `getdropflow_fsb/` (your saved settings).
+
+To remove them completely (optional; make a backup of `app/etc/config.php` and a database dump first, then run `bin/magento cache:flush` afterwards): delete those `=> 0` lines from `app/etc/config.php`, and run `DELETE FROM core_config_data WHERE path LIKE 'getdropflow\_fsb/%';` in your database. Then your settings are gone for good.
 
 ## Authorization (download edition only)
 
