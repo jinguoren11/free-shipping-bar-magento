@@ -68,6 +68,7 @@ With the Hyvä module, also run `bin/magento module:disable GetDropFlow_FreeShip
 ### Upgrading
 - **Download edition**: Stores > Configuration > Sales > Free Shipping Progress Bar > press **Check for updates**, then one click. It backs up the old version, upgrades, and puts everything back automatically if anything goes wrong.
   It reads the public latest-release information of this GitHub repository (result cached), only when you press the button; it sends no store data. *(One-click upgrade is being finished; until it is released, upgrade by repeating the manual install with the new zip.)*
+  **Upgrading from 1.1.0 to 1.2.0 in production mode:** the 1.1.0 code that runs this one jump deploys static files only for en_US and the store languages. If an admin user's interface language is something else (for example es_ES or zh_Hans_CN), that admin's settings page cannot load the new card scripts (404) and shows a note instead of the cards. Fix: run `bin/magento setup:static-content:deploy -f en_US <every store and admin language>` and `bin/magento cache:flush` once. Upgrades from 1.2.0 on include the admin languages by themselves.
 - **Marketplace edition**: updates come through Adobe Commerce; the module never downloads code by itself.
 
 ## Authorize your store (download edition, version 1.1.0 and later)

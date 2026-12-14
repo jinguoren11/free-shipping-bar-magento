@@ -815,4 +815,66 @@ class UpgradeEngineTest extends TestCase
         $this->assertTrue($status->isRunning());
         $this->assertFalse($status->isRunning(time() + UpgradeStatus::STALE_SECONDS + 5));
     }
+
+    /** web/1002 N995-1: "newest version" is the larger of the cached release and the installed version. */
+    public function testNewestVersionIsNeverBelowTheInstalledOne(): void
+    {
+        $calls = 0;
+        $service = $this->service($this->fakeHttp('x', '{}', $calls), $this->fakeCommands(), '1.2.0');
+        $this->assertSame('1.2.0', $service->newestKnown('1.1.0'), 'old cache, newer module installed by hand');
+        $this->assertSame('1.2.0', $service->newestKnown('1.2.0'));
+        $this->assertSame('1.3.0', $service->newestKnown('1.3.0'), 'a newer release still shows');
+        $this->assertSame('1.2.0', $service->newestKnown(''), 'nothing cached');
+        $this->assertSame('1.10.0', $service->newestKnown('1.10.0'), 'numeric, not text, comparison');
+        $this->assertSame('1.2.0', $service->newestKnown('garbage'), 'unreadable cache value never shows');
+        $this->assertSame('1.2.0', $service->newestKnown('1.1.0'));
+    }
+
+    /** web/1002 N995-1: the card sentence stays the same in all three languages; only the number changes. */
+    public function testNewestVersionLabelUnchangedInThreeLanguages(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/UpgradeCard.php');
+        $this->assertStringContainsString("'latest' => (string) __('Newest version:')", $php);
+        $expected = ['en_US' => 'Newest version:', 'es_ES' => 'Última versión:', 'zh_Hans_CN' => '最新版本：'];
+        foreach ($expected as $locale => $text) {
+            $found = '';
+            foreach (file($root . '/i18n/' . $locale . '.csv', FILE_IGNORE_NEW_LINES) as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                if (($c[0] ?? '') === 'Newest version:') {
+                    $found = $c[1] ?? '';
+                }
+            }
+            $this->assertSame($text, $found, $locale);
+        }
+        $js = (string) file_get_contents($root . '/view/adminhtml/web/js/upgrade-card-v120.js');
+        $this->assertStringContainsString("t.latest + ' ' + data.latest", $js);
+    }
+
+    /** web/1002 N992-1: every settings card starts with a visible-after-6s sentence, translated, never blank. */
+    public function testCardsHaveAFallbackSentenceInThreeLanguages(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        foreach (['UpgradeCard', 'AuthorizeCard', 'UsageCard'] as $card) {
+            $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/' . $card . '.php');
+            $this->assertStringContainsString('CardFallback::html()', $php, $card);
+        }
+        $fallback = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/CardFallback.php');
+        preg_match("/__\\('(.+)'\\);/", $fallback, $m);
+        $this->assertNotEmpty($m[1] ?? '');
+        foreach (['es_ES', 'zh_Hans_CN'] as $locale) {
+            $have = [];
+            foreach (file($root . '/i18n/' . $locale . '.csv', FILE_IGNORE_NEW_LINES) as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                $have[$c[0]] = $c[1] ?? '';
+            }
+            $this->assertArrayHasKey($m[1], $have, $locale);
+            $this->assertNotSame($m[1], $have[$m[1]], $locale);
+        }
+        foreach (['upgrade-card-v120', 'authorize-card-v120', 'usage-card'] as $js) {
+            $this->assertStringContainsString('$root.empty()', (string) file_get_contents(
+                $root . '/view/adminhtml/web/js/' . $js . '.js'
+            ), $js . ' must clear the fallback when it runs');
+        }
+    }
 }

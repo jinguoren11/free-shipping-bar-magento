@@ -147,6 +147,22 @@ class UpgradeService
     }
 
     /**
+     * The "newest version" the card shows: the larger of the cached release and the installed version, so a module
+     * installed by hand (1.2.0) never sits next to an older cached "newest" (1.1.0). web/1002 N995-1.
+     *
+     * @param string $cachedLatest version of the cached / fetched release (may be empty or not a version)
+     * @return string
+     */
+    public function newestKnown(string $cachedLatest): string
+    {
+        $cachedIsVersion = $this->parser->isNewer($cachedLatest, '0.0.0');
+        if (!$cachedIsVersion || $this->parser->isNewer($this->currentVersion, $cachedLatest)) {
+            return $this->currentVersion;
+        }
+        return $cachedLatest;
+    }
+
+    /**
      * What the last check found, without any network access (used when the settings page opens).
      *
      * @return array same shape as check(); manifest is null when nothing was checked yet
