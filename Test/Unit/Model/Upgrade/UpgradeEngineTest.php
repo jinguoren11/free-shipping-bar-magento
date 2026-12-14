@@ -160,7 +160,10 @@ class UpgradeEngineTest extends TestCase
             $this->public,
             $version,
             true,
-            ['en_US', 'es_ES']
+            ['en_US', 'es_ES'],
+            \GetDropFlow\FreeShippingBar\Model\Upgrade\ReleaseManifest::LATEST_RELEASE_API,
+            [\GetDropFlow\FreeShippingBar\Model\Upgrade\ReleaseManifest::DEFAULT_URL_PREFIX],
+            $this->dir
         );
         $service->setRebuildRetryDelay(0);
         return $service;
@@ -191,6 +194,99 @@ class UpgradeEngineTest extends TestCase
         $this->assertFileDoesNotExist($this->dir . '/var/work/maintenance-by-upgrade');
         $this->assertDirectoryDoesNotExist($service->backupDir());
         $this->assertSame('done', (new UpgradeStatus($this->dir . '/var/work/status.json'))->read()['state']);
+    }
+
+    /** web/992 N983-1: an older deployed file is never replaced by static-content:deploy -f, so the module's static folders go first. */
+    public function testUpgradeDeletesOnlyThisModulesOldStaticFiles(): void
+    {
+        $mine = [
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/upgrade-card.js',
+            '/pub/static/frontend/Magento/luma/es_ES/GetDropFlow_FreeShippingBar/js/view/bar.js',
+            '/var/view_preprocessed/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/x.js',
+        ];
+        $others = [
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBarHyva/js/keep.js',
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_Other/js/keep.js',
+            '/pub/static/frontend/Magento/luma/en_US/Magento_Theme/js/keep.js',
+            '/pub/static/version1/keep.txt',
+        ];
+        foreach (array_merge($mine, $others) as $file) {
+            mkdir(dirname($this->dir . $file), 0775, true);
+            file_put_contents($this->dir . $file, 'old');
+        }
+        $zip = $this->zipFor('1.0.1');
+        $calls = 0;
+        $commands = $this->fakeCommands();
+        $service = $this->service($this->fakeHttp($zip, $this->signedManifest($zip, '1.0.1'), $calls), $commands);
+        $this->assertSame('done', $service->execute($service->check(true)['manifest']));
+        foreach ($mine as $file) {
+            $this->assertFileDoesNotExist($this->dir . $file, $file);
+            $this->assertDirectoryDoesNotExist(dirname($this->dir . $file));
+        }
+        foreach ($others as $file) {
+            $this->assertFileExists($this->dir . $file, $file);
+        }
+    }
+
+    public function testStaticFilesAreClearedBeforeTheDeployCommand(): void
+    {
+        $file = $this->dir . '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/a.js';
+        mkdir(dirname($file), 0775, true);
+        file_put_contents($file, 'old');
+        $zip = $this->zipFor('1.0.1');
+        $calls = 0;
+        $seen = [];
+        $commands = new class ($file, $seen) implements CommandRunner {
+            public $log = [];
+            private $file;
+            private $seen;
+
+            public function __construct($file, &$seen)
+            {
+                $this->file = $file;
+                $this->seen = &$seen;
+            }
+
+            public function magento(array $arguments): string
+            {
+                $this->seen[] = [implode(' ', $arguments), is_file($this->file)];
+                if ($arguments[0] === 'maintenance:status') {
+                    return 'Status: maintenance mode is not active.';
+                }
+                return $arguments[0] === 'module:status' ? 'Module is enabled' : '';
+            }
+        };
+        $service = $this->service($this->fakeHttp($zip, $this->signedManifest($zip, '1.0.1'), $calls), $commands);
+        $service->execute($service->check(true)['manifest']);
+        $deploy = array_values(array_filter($seen, static function (array $s): bool {
+            return strpos($s[0], 'setup:static-content:deploy') === 0;
+        }));
+        $this->assertNotEmpty($deploy);
+        $this->assertFalse($deploy[0][1], 'the old static file must already be gone when the deploy starts');
+    }
+
+    /** web/992 N983-4: the result of an earlier upgrade must not hide "Upgrade now" for a newer release. */
+    public function testOldFinishedStatusDoesNotHideANewerRelease(): void
+    {
+        $calls = 0;
+        $service = $this->service($this->fakeHttp('x', '{}', $calls), $this->fakeCommands());
+        $status = new UpgradeStatus($this->dir . '/var/work/status.json');
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['from' => '0.9.0', 'to' => '1.0.0']);
+        $this->assertSame('done', $service->statusSummary()['state'], 'no newer release known: result stays');
+        $this->assertSame('done', $service->statusSummary('1.0.0')['state'], 'same version is not newer: result stays');
+        $this->assertSame('idle', $service->statusSummary('1.0.1')['state'], 'newer release: old "done" is forgotten');
+        $this->assertFileDoesNotExist($this->dir . '/var/work/status.json');
+        // failed / rolled back: kept for the same release, forgotten for a newer one
+        $status->write(UpgradeStatus::ROLLED_BACK, 0, 0, '', 'back', ['to' => '1.0.1']);
+        $this->assertSame('rolled_back', $service->statusSummary('1.0.1')['state']);
+        $this->assertSame('idle', $service->statusSummary('1.0.2')['state']);
+        $status->write(UpgradeStatus::FAILED, 0, 0, '', 'no', ['to' => '1.0.1']);
+        $this->assertSame('failed', $service->statusSummary('1.0.1')['state']);
+        // a running upgrade is never touched; needs_manual stays visible
+        $status->write(UpgradeStatus::RUNNING, 1, 3, 'x');
+        $this->assertSame('running', $service->statusSummary('1.0.5')['state']);
+        $status->write(UpgradeStatus::NEEDS_MANUAL, 0, 0, '', 'help');
+        $this->assertSame('needs_manual', $service->statusSummary('1.0.5')['state']);
     }
 
     public function testFailureAfterTheSwapPutsTheOldVersionBack(): void

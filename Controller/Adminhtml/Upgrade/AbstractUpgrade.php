@@ -61,7 +61,7 @@ abstract class AbstractUpgrade extends Action implements HttpPostActionInterface
             'error' => $found['error'],
             'checked_at' => $found['checked_at'],
             'blocked_by' => $reasons,
-            'status' => $service->statusSummary(),
+            'status' => $service->statusSummary($manifest !== null && $found['newer'] ? $manifest->version : null),
         ];
     }
 

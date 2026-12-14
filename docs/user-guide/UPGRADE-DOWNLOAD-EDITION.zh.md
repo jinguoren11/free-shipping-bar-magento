@@ -16,8 +16,8 @@
    php bin/magento getdropflow:fsb:upgrade --recover
    ```
    请使用与网站相同的 PHP 版本（例如 `php8.3 bin/magento ...`）。如果开始前店铺就在维护模式，它会保持原样。
-6. 如果卡片说你的服务器无法一键升级（例如用 Composer 安装、文件夹不可写、命令被禁止），会写明原因。这时请手动升级：下载新的 `free-shipping-bar-direct.zip`，替换文件夹，执行上面同样的命令。你的设置会保留。
-第一次安装总是手动的；一键升级从下一个版本起可用。Hyvä 兼容模块需要手动升级（替换它的文件夹并执行同样的命令）。
+6. 如果卡片说你的服务器无法一键升级（例如用 Composer 安装、文件夹不可写、命令被禁止），会写明原因。这时请手动升级：下载新的 `free-shipping-bar-direct.zip`，替换文件夹，**删除本模块旧的静态文件**（`rm -rf pub/static/*/*/*/*/GetDropFlow_FreeShippingBar var/view_preprocessed/pub/static/*/*/*/*/GetDropFlow_FreeShippingBar`；`setup:static-content:deploy -f` 不会覆盖同名的旧文件，不删的话后台和前台会继续用旧的 JS/CSS），再执行上面同样的命令。一键升级会自动做这一步。你的设置会保留。
+第一次安装总是手动的；一键升级从下一个版本起可用。Hyvä 兼容模块需要手动升级（替换它的文件夹，同样删除 `pub/static` 与 `var/view_preprocessed/pub/static` 下的 `GetDropFlow_FreeShippingBarHyva`，再执行同样的命令）。
 
 ## 每个版本的两个包
 - `getdropflow-module-free-shipping-bar-<版本号>-direct.zip`：手动安装包，用于新店铺（解压到 `app/code/GetDropFlow/`，执行 `bin/magento setup:upgrade`）。

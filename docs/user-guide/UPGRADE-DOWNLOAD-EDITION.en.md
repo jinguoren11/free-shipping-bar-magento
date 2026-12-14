@@ -16,8 +16,8 @@ If you installed the module from the GitHub download (folder `app/code/GetDropFl
    php bin/magento getdropflow:fsb:upgrade --recover
    ```
    It also retries after "the restore did not finish". Use the same PHP version as your website (for example `php8.3 bin/magento ...`). If the shop was already in maintenance mode before you started, it stays so.
-6. If the card says one-click upgrade is not possible on your server (for example: installed with Composer, folder not writable, commands not allowed), it tells you why. Then upgrade by hand: download the new `free-shipping-bar-direct.zip`, replace the folder, and run the same commands as above. Your settings are kept.
-The first installation is always by hand; one-click upgrade works from the next version on. The Hyvä compatibility module is upgraded by hand (replace its folder and run the same commands).
+6. If the card says one-click upgrade is not possible on your server (for example: installed with Composer, folder not writable, commands not allowed), it tells you why. Then upgrade by hand: download the new `free-shipping-bar-direct.zip`, replace the folder, **delete the module's old static files** (`rm -rf pub/static/*/*/*/*/GetDropFlow_FreeShippingBar var/view_preprocessed/pub/static/*/*/*/*/GetDropFlow_FreeShippingBar`; `setup:static-content:deploy -f` does not replace older files with the same name, so without this step the admin and the storefront keep using the old JS/CSS), and run the same commands as above. The one-click upgrade does this step by itself. Your settings are kept.
+The first installation is always by hand; one-click upgrade works from the next version on. The Hyvä compatibility module is upgraded by hand (replace its folder, delete `GetDropFlow_FreeShippingBarHyva` under `pub/static` and `var/view_preprocessed/pub/static` the same way, and run the same commands).
 
 
 ## The two packages of every release (since 1.2.0)

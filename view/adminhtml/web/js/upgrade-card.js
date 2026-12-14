@@ -77,6 +77,10 @@ define(['jquery'], function ($) {
                 note = data.notes && (data.notes[lang] || data.notes.en),
                 why;
 
+            // web/992: the result of an earlier upgrade ("done") must not hide "Upgrade now" for a newer release
+            if (s.state === 'done' && data.newer && s.to && data.latest && s.to !== data.latest) {
+                s = {};
+            }
             state = data;
             $root.empty().append($('<strong></strong>').text(t.title));
             $root.append(line(t.current + ' ' + (data.current || config.current)));

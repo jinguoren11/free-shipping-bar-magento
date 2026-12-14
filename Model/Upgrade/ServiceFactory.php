@@ -94,7 +94,8 @@ class ServiceFactory
             $this->state->getMode() === State::MODE_PRODUCTION,
             $this->locales(),
             $local ? $test . 'latest.json' : ReleaseManifest::LATEST_RELEASE_API,
-            $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX]
+            $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX],
+            $root
         );
     }
 
