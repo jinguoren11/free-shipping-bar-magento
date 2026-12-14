@@ -153,3 +153,5 @@
 "Grow","Grow"
 "Advanced","Advanced"
 "Plus","Plus"
+"The shop is in maintenance mode right now, so the update check could not run. Nothing was changed. Wait until maintenance mode is over and try again, or add your IP address to the maintenance mode exemption list.","La tienda está en modo mantenimiento en este momento, por eso no se pudo buscar actualizaciones. No se cambió nada. Espere a que termine el modo mantenimiento y vuelva a intentarlo, o agregue su dirección IP a la lista de excepciones del modo mantenimiento."
+"The shop did not give a normal answer. Nothing was changed. Try again in a few minutes.","La tienda no dio una respuesta normal. No se cambió nada. Inténtelo de nuevo en unos minutos."
