@@ -67,10 +67,13 @@ class ShellCommandRunner implements CommandRunner
             foreach (self::lastLines($output) as $line) {
                 $this->note('  | ' . $line);
             }
-            throw new UpgradeRejected(
-                'COMMAND_FAILED',
-                'A Magento command failed: ' . $name . ' ' . substr($tail, -300)
-            );
+            $message = 'A Magento command failed: ' . $name . ' ' . substr($tail, -300);
+            // web/1001: the "Directory not empty" line can be followed by a long stack trace and fall outside the
+            // last 300 characters; the retry decision must still see it.
+            if (stripos($output, 'Directory not empty') !== false && stripos($message, 'Directory not empty') === false) {
+                $message .= ' (Directory not empty)';
+            }
+            throw new UpgradeRejected('COMMAND_FAILED', $message);
         }
         return $output;
     }

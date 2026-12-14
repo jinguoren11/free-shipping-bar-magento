@@ -166,6 +166,22 @@ class DiCompileRaceTest extends TestCase
         $this->assertStringContainsString('***', $all);
     }
 
+    /** web/1001 N992-3: a "Directory not empty" line followed by a long trace must still be retried. */
+    public function testRaceMessageSurvivesALongTrace(): void
+    {
+        mkdir($this->root . '/bin');
+        file_put_contents(
+            $this->root . '/bin/magento',
+            '<?php fwrite(STDERR, "rmdir(/x): Directory not empty\n" . str_repeat("#1 trace line of the stack\n", 60)); exit(2);'
+        );
+        try {
+            (new ShellCommandRunner(PHP_BINARY, $this->root))->magento(['setup:di:compile']);
+            $this->fail('should throw');
+        } catch (UpgradeRejected $e) {
+            $this->assertTrue(RetryingCommandRunner::isCleanupRace($e->getMessage()));
+        }
+    }
+
     public function testLastLinesKeepsShortOutputAndSkipsEmptyLines(): void
     {
         $this->assertSame(['a', 'b'], ShellCommandRunner::lastLines("a\n\n  \r\nb\n"));
