@@ -1,0 +1,26 @@
+# 升级下载版（GitHub）
+
+（特意与 Marketplace 用户指南分开：Marketplace 版不含升级代码，其文档不提升级。）
+
+如果你是从 GitHub 下载安装的模块（目录 `app/code/GetDropFlow/FreeShippingBar`），设置页顶部有一张**更新**卡片（Stores > Configuration > Sales > Free Shipping Progress Bar）。
+1. 点**检查更新**。这是模块唯一会联网的时刻：它读取 GitHub 上公开的版本信息（普通请求，不发送任何店铺信息）。结果会记住 6 小时；10 分钟后可再次检查。
+2. 如果有新版本，会显示更新内容。点**立即升级（一键）**并确认。
+3. 保持页面打开。卡片会按你后台的语言显示步骤：下载并校验文件（大小、校验和、作者签名）、备份当前版本、让店铺进入维护模式几分钟、安装、检查结果、退出维护模式。
+4. 任何一步失败，旧版本会自动放回，卡片会说明。如果连放回也失败，店铺会停在维护模式，卡片会显示恢复步骤（把文件夹 `var/getdropflow_fsb_upgrade/previous-FreeShippingBar` 改回 `app/code/GetDropFlow/FreeShippingBar`，然后执行 `bin/magento setup:upgrade`、`setup:di:compile`、`setup:static-content:deploy -f`、`cache:flush`、`maintenance:disable`）。
+   - 如果卡片提示“店铺正在维护模式”（服务器返回 503，且你的后台 IP 不在豁免名单里），这也是正常的：等几分钟，或把你的 IP 加入豁免。
+   - 店铺处于维护模式的几分钟里，后台无法应答，卡片会显示“店铺在维护模式……将自动继续”并等待，这是正常的。
+   - 如果卡片说升级停在“店铺还没有任何改动之前”（例如下载损坏、校验和不对、磁盘不足），说明店铺没有被动过，卡片会写明原因。
+   - 如果 30 秒内进程没有启动，卡片会提示，并且什么都不改。常见原因：服务器不允许后台命令，或没有与网站相同版本的 PHP。
+5. **如果升级中途被打断**（断电、服务器重启、进程被杀），店铺可能停在维护模式。模块会自己放回旧版本：Magento 的 cron 每分钟检查一次是否有已死的升级，恢复旧文件、退出维护模式并清理残留。你也可以在服务器上立刻执行：
+   ```
+   php bin/magento getdropflow:fsb:upgrade --recover
+   ```
+   请使用与网站相同的 PHP 版本（例如 `php8.3 bin/magento ...`）。如果开始前店铺就在维护模式，它会保持原样。
+6. 如果卡片说你的服务器无法一键升级（例如用 Composer 安装、文件夹不可写、命令被禁止），会写明原因。这时请手动升级：下载新的 `free-shipping-bar-direct.zip`，替换文件夹，执行上面同样的命令。你的设置会保留。
+第一次安装总是手动的；一键升级从下一个版本起可用。Hyvä 兼容模块需要手动升级（替换它的文件夹并执行同样的命令）。
+
+## 每个版本的两个包
+- `getdropflow-module-free-shipping-bar-<版本号>-direct.zip`：手动安装包，用于新店铺（解压到 `app/code/GetDropFlow/`，执行 `bin/magento setup:upgrade`）。
+- `getdropflow-module-free-shipping-bar-<版本号>-upgrade.zip`：升级包，用于已装此模块的店铺（相同的模块文件加 `UPGRADE.txt`）。**立即升级（一键）**按钮会替你完成；手动的话，用新文件夹替换旧文件夹，再执行第 6 步的命令。
+- `getdropflow-module-free-shipping-bar-hyva-<版本号>-direct.zip` 和 `...-hyva-<版本号>-upgrade.zip`：Hyvä 兼容模块的同样两个包（仅 Hyvä 主题的店铺需要）。手动升级主模块时，也请替换 Hyvä 模块文件夹。
+- `SHA256SUMS.txt` 列出每个 zip 的校验和。安装前先核对：`sha256sum -c SHA256SUMS.txt`（Windows：`certutil -hashfile <文件> SHA256`）。

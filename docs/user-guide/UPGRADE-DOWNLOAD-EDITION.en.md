@@ -7,6 +7,7 @@ If you installed the module from the GitHub download (folder `app/code/GetDropFl
 2. If a newer version exists you see what is new. Press **Upgrade now (one click)** and confirm.
 3. Keep the page open. The card shows the steps (in the language of your admin): download and check the file (size, checksum and the author's signature), back up the current version, put the shop into maintenance mode for a few minutes, install, check the result, leave maintenance mode.
 4. If anything fails, your previous version is put back automatically and the card says so. If even that fails the shop stays in maintenance mode and the card shows the restore steps (rename the folder `var/getdropflow_fsb_upgrade/previous-FreeShippingBar` back to `app/code/GetDropFlow/FreeShippingBar`, then `bin/magento setup:upgrade`, `setup:di:compile`, `setup:static-content:deploy -f`, `cache:flush`, `maintenance:disable`).
+   - If the card says "the shop is in maintenance mode" (the server answered 503 and your admin IP is not exempt), this is also normal: wait a few minutes or exempt your IP (`bin/magento maintenance:status`).
    - While the shop is in maintenance mode (a few minutes) the admin cannot answer, so the card shows "the shop is in maintenance mode ... it will continue by itself" and waits; this is normal.
    - If the card says the upgrade stopped "before anything on your shop was changed" (for example a damaged download, a wrong checksum, no disk space), your shop was never touched and nothing was rebuilt. The card names the reason.
    - If the process does not start within 30 seconds, the card says so and nothing is changed. Typical cause: the server does not allow background commands, or has no PHP program with the same version as the website.
@@ -16,9 +17,11 @@ If you installed the module from the GitHub download (folder `app/code/GetDropFl
    ```
    It also retries after "the restore did not finish". Use the same PHP version as your website (for example `php8.3 bin/magento ...`). If the shop was already in maintenance mode before you started, it stays so.
 6. If the card says one-click upgrade is not possible on your server (for example: installed with Composer, folder not writable, commands not allowed), it tells you why. Then upgrade by hand: download the new `free-shipping-bar-direct.zip`, replace the folder, and run the same commands as above. Your settings are kept.
-The first installation is always by hand; one-click upgrade works from the next version on. The Hyvä compatibility package is upgraded by hand (replace its folder and run the same commands).
+The first installation is always by hand; one-click upgrade works from the next version on. The Hyvä compatibility module is upgraded by hand (replace its folder and run the same commands).
 
 
 ## The two packages of every release (since 1.2.0)
 - `getdropflow-module-free-shipping-bar-<version>-direct.zip`: manual-install package, for a new store (unpack into `app/code/GetDropFlow/`, run `bin/magento setup:upgrade`).
 - `getdropflow-module-free-shipping-bar-<version>-upgrade.zip`: upgrade package, for a store that already has the module (same module files plus `UPGRADE.txt`). The **Upgrade now (one click)** button does this for you; by hand, replace the old folder with the new one and run the commands in step 6.
+- `getdropflow-module-free-shipping-bar-hyva-<version>-direct.zip` and `...-hyva-<version>-upgrade.zip`: the same two packages for the Hyvä compatibility module (only for stores that use a Hyvä theme). When you upgrade the main module by hand, replace the Hyvä module folder too.
+- `SHA256SUMS.txt` lists the checksum of every zip. Check your download before installing: `sha256sum -c SHA256SUMS.txt` (Windows: `certutil -hashfile <file> SHA256`).
