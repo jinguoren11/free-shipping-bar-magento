@@ -10,6 +10,7 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\State;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Shell;
 use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\Files;
 use Magento\Store\Model\StoreManagerInterface;
@@ -33,6 +34,8 @@ class ServiceFactory
     private $config;
     /** @var Shell */
     private $shell;
+    /** @var ResourceConnection */
+    private $resource;
     /** @var string|null */
     private $php;
 
@@ -43,6 +46,7 @@ class ServiceFactory
      * @param StoreManagerInterface $stores
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $config
      * @param Shell $shell
+     * @param ResourceConnection $resource
      */
     public function __construct(
         DirectoryList $directories,
@@ -50,7 +54,8 @@ class ServiceFactory
         State $state,
         StoreManagerInterface $stores,
         \Magento\Framework\App\Config\ScopeConfigInterface $config,
-        Shell $shell
+        Shell $shell,
+        ResourceConnection $resource
     ) {
         $this->directories = $directories;
         $this->registrar = $registrar;
@@ -58,6 +63,7 @@ class ServiceFactory
         $this->stores = $stores;
         $this->config = $config;
         $this->shell = $shell;
+        $this->resource = $resource;
     }
 
     /**
@@ -94,7 +100,8 @@ class ServiceFactory
             $this->state->getMode() === State::MODE_PRODUCTION,
             $this->locales(),
             $local ? $test . 'latest.json' : ReleaseManifest::LATEST_RELEASE_API,
-            $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX]
+            $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX],
+            $root
         );
     }
 
@@ -218,19 +225,35 @@ class ServiceFactory
     }
 
     /**
-     * Locales to deploy static files for: all store views plus en_US.
+     * Locales to deploy static files for: en_US, all store views, the default language and the interface language
+     * of every admin user (web/1001 N992-1; see LocaleSet).
      *
      * @return string[]
      */
     private function locales(): array
     {
-        $locales = ['en_US'];
+        $stores = [(string) $this->config->getValue('general/locale/code')];
         foreach ($this->stores->getStores() as $store) {
-            $code = (string) $this->config->getValue('general/locale/code', 'store', $store->getId());
-            if (preg_match('/^[a-z]{2}_[A-Z]{2}$/', $code) === 1) {
-                $locales[$code] = $code;
-            }
+            $stores[] = (string) $this->config->getValue('general/locale/code', 'store', $store->getId());
         }
-        return array_values(array_unique($locales));
+        return LocaleSet::merge($stores, $this->adminLocales());
+    }
+
+    /**
+     * interface_locale of all admin users. A database problem here must not stop the upgrade.
+     *
+     * @return string[]
+     */
+    private function adminLocales(): array
+    {
+        try {
+            $connection = $this->resource->getConnection();
+            $table = $this->resource->getTableName('admin_user');
+            return array_map('strval', (array) $connection->fetchCol(
+                'SELECT DISTINCT interface_locale FROM ' . $table . ' WHERE interface_locale IS NOT NULL'
+            ));
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 }

@@ -65,6 +65,11 @@ class InitialState implements ArgumentInterface
     private $access;
 
     /**
+     * @var bool
+     */
+    private $assetsPrinted = false;
+
+    /**
      * @param Config $config
      * @param SectionDataBuilder $builder
      * @param SectionSettings $settings
@@ -92,6 +97,22 @@ class InitialState implements ArgumentInterface
         $this->localeResolver = $localeResolver;
         $this->json = $json;
         $this->access = $access;
+    }
+
+    /**
+     * True for the first caller of a page request only. The bar template is rendered once per mount point
+     * (cart page: page, drawer and footer), but the stylesheet and the script must be printed once.
+     *
+     * @return bool
+     */
+    public function claimAssets(): bool
+    {
+        if ($this->assetsPrinted) {
+            return false;
+        }
+        $this->assetsPrinted = true;
+
+        return true;
     }
 
     /**
