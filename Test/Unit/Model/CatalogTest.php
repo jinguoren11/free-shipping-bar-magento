@@ -32,7 +32,7 @@ class CatalogTest extends TestCase
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             $path = $file->getPathname();
-            if (!preg_match('/\.(php|js|phtml)$/', $path) || in_array(basename($path), ['authorize-card.js', 'usage-card.js'], true) || preg_match('#/(Test|vendor|dist|\.git|Upgrade|Authorization|Announcements|Usage)/#', $path)) {
+            if (!preg_match('/\.(php|js|phtml)$/', $path) || in_array(basename($path), ['authorize-card-v120.js', 'usage-card.js'], true) || preg_match('#/(Test|vendor|dist|\.git|Upgrade|Authorization|Announcements|Usage)/#', $path)) {
                 continue;
             }
             $code = (string) file_get_contents($path);
@@ -48,6 +48,36 @@ class CatalogTest extends TestCase
     {
         foreach ((new Catalog())->getItems() as $item) {
             $this->assertStringNotContainsStringIgnoringCase('social', $item['name'] . ' ' . $item['description']);
+        }
+    }
+
+    /**
+     * @dataProvider localeProvider
+     */
+    public function testLinksFollowAdminLanguage(string $locale, string $lang): void
+    {
+        foreach ((new Catalog())->getItems($locale) as $item) {
+            $this->assertStringStartsWith('https://getdropflow.com/' . $lang . '/', $item['url']);
+            if ($lang !== 'en') {
+                $this->assertStringNotContainsString('/en/', $item['url']);
+            }
+        }
+    }
+
+    public static function localeProvider(): array
+    {
+        return [
+            ['en_US', 'en'], ['en_GB', 'en'], ['zh_Hans_CN', 'zh'], ['zh_Hant_TW', 'zh'],
+            ['es_ES', 'es'], ['es_MX', 'es'], ['de_DE', 'en'], ['', 'en'],
+        ];
+    }
+
+    public function testNoSocialAndDefaultIsEnglish(): void
+    {
+        $items = (new Catalog())->getItems();
+        foreach ($items as $item) {
+            $this->assertStringNotContainsStringIgnoringCase('social', $item['name'] . $item['description'] . $item['url']);
+            $this->assertStringStartsWith('https://getdropflow.com/en/', $item['url']);
         }
     }
 }

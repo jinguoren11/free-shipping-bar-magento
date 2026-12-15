@@ -145,6 +145,20 @@ class UpgradeStatus
     }
 
     /**
+     * Forgets a finished result (done / failed / rolled_back / needs_manual); never touches a running upgrade.
+     *
+     * @return void
+     */
+    public function clear(): void
+    {
+        $data = $this->read();
+        if (in_array($data['state'], [self::QUEUED, self::RUNNING], true) && empty($data['stale'])) {
+            return;
+        }
+        Files::remove($this->file);
+    }
+
+    /**
      * Appends one line to upgrade.log next to the status file, so the real cause of a failed step is never lost.
      *
      * @param string $line

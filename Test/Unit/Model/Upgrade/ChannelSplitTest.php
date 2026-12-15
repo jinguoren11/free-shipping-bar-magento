@@ -20,7 +20,7 @@ class ChannelSplitTest extends TestCase
     {
         $script = (string) file_get_contents(self::ROOT . '/build/package.sh');
         foreach (['Model/Upgrade', 'Console', 'Controller', 'etc/di.xml', 'etc/adminhtml/routes.xml',
-                     'Block/Adminhtml/System/Config/UpgradeCard.php', 'view/adminhtml/web/js/upgrade-card.js'] as $p) {
+                     'Block/Adminhtml/System/Config/UpgradeCard.php', 'view/adminhtml/web/js/upgrade-card-v120.js'] as $p) {
             $this->assertStringContainsString($p, $script, $p . ' must be removed from the Marketplace package');
         }
         $this->assertMatchesRegularExpression('/FILES=\(Block Console Controller /', $script);

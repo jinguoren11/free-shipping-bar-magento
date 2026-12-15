@@ -10,7 +10,7 @@
     var SECTION = 'free-shipping-bar',
         MAX_TRIES = 40,
         RETRY_MS = 500,
-        reloadAsked = false;
+        ASKED_FLAG = '__gdfFsbReloadAsked'; // on window: one refresh per page even if the script ever runs twice
 
     var component = function () {
         return {
@@ -68,10 +68,10 @@
             refreshIfStale: function (section) {
                 var init = this.initial;
 
-                if (reloadAsked || !init || !section.store_code || !init.store_code || section.store_code === init.store_code) {
+                if (window[ASKED_FLAG] || !init || !section.store_code || !init.store_code || section.store_code === init.store_code) {
                     return;
                 }
-                reloadAsked = true;
+                window[ASKED_FLAG] = true;
                 try {
                     if (window.hyva && window.hyva.setCookie) {
                         window.hyva.setCookie('mage-cache-sessid', '', -1, true);
