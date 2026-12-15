@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '../../view/adminhtml/web/js/upgrade-card.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '../../view/adminhtml/web/js/upgrade-card-v120.js'), 'utf8');
 assert(/xhr && xhr\.status === 503/.test(src), 'a 503 is recognised');
 assert(/error: 'SHOP_IN_MAINTENANCE'/.test(src));
 assert(/error: 'UNEXPECTED_RESPONSE'/.test(src));

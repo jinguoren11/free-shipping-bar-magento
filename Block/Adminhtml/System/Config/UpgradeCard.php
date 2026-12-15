@@ -47,9 +47,9 @@ class UpgradeCard extends Field
             'texts' => $this->texts(),
         ];
         return '<tr id="row_' . $this->escapeHtmlAttr($element->getHtmlId()) . '"><td colspan="4">'
-            . '<div id="gdf-fsb-upgrade" class="gdf-fsb-upgrade" aria-live="polite"></div>'
+            . '<div id="gdf-fsb-upgrade" class="gdf-fsb-upgrade" aria-live="polite">' . CardFallback::html() . '</div>'
             . '<script type="text/x-magento-init">' . (string) json_encode([
-                '#gdf-fsb-upgrade' => ['GetDropFlow_FreeShippingBar/js/upgrade-card' => $config],
+                '#gdf-fsb-upgrade' => ['GetDropFlow_FreeShippingBar/js/upgrade-card-v120' => $config],
             ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>'
             . '</td></tr>';
     }
@@ -78,7 +78,7 @@ class UpgradeCard extends Field
     {
         // phpcs:disable Generic.Files.LineLength -- a translatable sentence must stay in one piece
         return [
-            'title' => (string) __('Updates'),
+            'title' => (string) __('Plugin updates'),
             'current' => (string) __('Installed version:'),
             'latest' => (string) __('Newest version:'),
             'check' => (string) __('Check for updates'),
@@ -95,6 +95,7 @@ class UpgradeCard extends Field
             'failed' => (string) __('The upgrade stopped before anything on your shop was changed. Your current version is untouched.'),
             'rolledBack' => (string) __('The upgrade did not work. Your previous version was put back.'),
             'needsManual' => (string) __('The upgrade stopped and the restore did not finish. The shop stays in maintenance mode: follow the restore steps in the user guide, or run "php bin/magento getdropflow:fsb:upgrade --recover" on the server.'),
+            'logHint' => (string) __('Technical details of what went wrong (for support) are in the file var/getdropflow_fsb_upgrade/upgrade.log on the server.'),
             'manual' => (string) __('You can still upgrade by hand: see "Updating the module" in the user guide.'),
             'confirm' => (string) __('Upgrade now? The current version is backed up and put back automatically if anything fails. The shop is in maintenance mode for a few minutes.'),
             'steps' => [
@@ -104,6 +105,7 @@ class UpgradeCard extends Field
                 'Switch the shop to maintenance mode' => (string) __('Switch the shop to maintenance mode'),
                 'Back up the old version and put the new files in place' => (string) __('Back up the old version and put the new files in place'),
                 'Install the new version' => (string) __('Install the new version'),
+                'Clear old static files' => (string) __('Clear old static files'),
                 'Check the result' => (string) __('Check the result'),
                 'Restoring the previous version' => (string) __('Restoring the previous version'),
             ],

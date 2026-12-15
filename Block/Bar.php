@@ -53,7 +53,7 @@ class Bar extends Template
                 'Magento_Ui/js/core/app' => [
                     'components' => [
                         $this->getScopeName() => [
-                            'component' => 'GetDropFlow_FreeShippingBar/js/view/bar',
+                            'component' => 'GetDropFlow_FreeShippingBar/js/view/bar-v120',
                             'position' => (string) $this->getData('position'),
                             'kind' => (string) ($this->getData('kind') ?: 'page'),
                         ],

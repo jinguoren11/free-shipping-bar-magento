@@ -16,7 +16,7 @@
             <!-- CHANNEL:direct-end -->
             <!-- CHANNEL:direct-begin -->
             <group id="authorization" translate="label" type="text" sortOrder="1" showInDefault="1">
-                <label>Authorization</label>
+                <label>Store authorization</label>
                 <field id="authorize_card" translate="label" type="label" sortOrder="10" showInDefault="1">
                     <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\AuthorizeCard</frontend_model>
                 </field>
@@ -24,7 +24,7 @@
             <!-- CHANNEL:direct-end -->
             <!-- CHANNEL:direct-begin -->
             <group id="upgrade" translate="label" type="text" sortOrder="5" showInDefault="1">
-                <label>Updates</label>
+                <label>Plugin updates</label>
                 <field id="upgrade_card" translate="label" type="label" sortOrder="10" showInDefault="1">
                     <frontend_model>GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config\UpgradeCard</frontend_model>
                 </field>
@@ -42,7 +42,7 @@
             </group>
             <!-- CHANNEL:direct-end -->
             <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
-                <label>General</label>
+                <label>Bar settings</label>
                 <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Enable</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -60,8 +60,9 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
-            <group id="threshold" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+            <group id="threshold" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Free Shipping Threshold</label>
+                <comment>The bar is not shown while there is no usable threshold: the custom amount is empty or not a number, or "Magento Free Shipping method" is selected but Magento's Free Shipping delivery method is not enabled or has no minimum order amount.</comment>
                 <field id="source" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Threshold Source</label>
                     <source_model>GetDropFlow\FreeShippingBar\Model\Config\Source\ThresholdSource</source_model>
@@ -93,6 +94,7 @@
                 <label>Appearance</label>
                 <field id="bar_color" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Progress Bar Color</label>
+                    <backend_model>GetDropFlow\FreeShippingBar\Model\Config\Backend\BarColor</backend_model>
                     <comment>Hex color, for example #3b6ea5.</comment>
                 </field>
                 <field id="show_bar" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">

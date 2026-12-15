@@ -77,6 +77,10 @@ define(['jquery'], function ($) {
                 note = data.notes && (data.notes[lang] || data.notes.en),
                 why;
 
+            // web/992: the result of an earlier upgrade ("done") must not hide "Upgrade now" for a newer release
+            if (s.state === 'done' && data.newer && s.to && data.latest && s.to !== data.latest) {
+                s = {};
+            }
             state = data;
             $root.empty().append($('<strong></strong>').text(t.title));
             $root.append(line(t.current + ' ' + (data.current || config.current)));
@@ -106,6 +110,9 @@ define(['jquery'], function ($) {
                 $root.append(line(t.rolledBack + ' ' + (t.errors[s.reason] || '')));
             } else if (s.state === 'needs_manual') {
                 $root.append(line(t.needsManual));
+            }
+            if (s.state === 'failed' || s.state === 'rolled_back' || s.state === 'needs_manual') {
+                $root.append(line(t.logHint)); // web/1001 N992-3: where the technical details are
             }
             if (data.newer && note) {
                 $root.append(line(t.notes + ' ' + note));
