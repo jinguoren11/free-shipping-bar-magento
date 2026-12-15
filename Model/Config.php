@@ -90,8 +90,7 @@ class Config
      */
     public function getBarColor($storeId = null): string
     {
-        $color = trim($this->value('appearance/bar_color', $storeId));
-        return preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $color) ? $color : '#3b6ea5';
+        return BarColorRule::resolve($this->value('appearance/bar_color', $storeId));
     }
 
     /**

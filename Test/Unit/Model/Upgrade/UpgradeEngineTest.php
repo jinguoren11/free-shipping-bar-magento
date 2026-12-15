@@ -160,7 +160,10 @@ class UpgradeEngineTest extends TestCase
             $this->public,
             $version,
             true,
-            ['en_US', 'es_ES']
+            ['en_US', 'es_ES'],
+            \GetDropFlow\FreeShippingBar\Model\Upgrade\ReleaseManifest::LATEST_RELEASE_API,
+            [\GetDropFlow\FreeShippingBar\Model\Upgrade\ReleaseManifest::DEFAULT_URL_PREFIX],
+            $this->dir
         );
         $service->setRebuildRetryDelay(0);
         return $service;
@@ -191,6 +194,133 @@ class UpgradeEngineTest extends TestCase
         $this->assertFileDoesNotExist($this->dir . '/var/work/maintenance-by-upgrade');
         $this->assertDirectoryDoesNotExist($service->backupDir());
         $this->assertSame('done', (new UpgradeStatus($this->dir . '/var/work/status.json'))->read()['state']);
+    }
+
+    /** web/992 N983-1: an older deployed file is never replaced by static-content:deploy -f, so the module's static folders go first. */
+    public function testUpgradeDeletesOnlyThisModulesOldStaticFiles(): void
+    {
+        $mine = [
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/upgrade-card-v120.js',
+            '/pub/static/frontend/Magento/luma/es_ES/GetDropFlow_FreeShippingBar/js/view/bar-v120.js',
+            '/var/view_preprocessed/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/x.js',
+        ];
+        $others = [
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBarHyva/js/keep.js',
+            '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_Other/js/keep.js',
+            '/pub/static/frontend/Magento/luma/en_US/Magento_Theme/js/keep.js',
+            '/pub/static/version1/keep.txt',
+        ];
+        foreach (array_merge($mine, $others) as $file) {
+            mkdir(dirname($this->dir . $file), 0775, true);
+            file_put_contents($this->dir . $file, 'old');
+        }
+        $zip = $this->zipFor('1.0.1');
+        $calls = 0;
+        $commands = $this->fakeCommands();
+        $service = $this->service($this->fakeHttp($zip, $this->signedManifest($zip, '1.0.1'), $calls), $commands);
+        $this->assertSame('done', $service->execute($service->check(true)['manifest']));
+        foreach ($mine as $file) {
+            $this->assertFileDoesNotExist($this->dir . $file, $file);
+            $this->assertDirectoryDoesNotExist(dirname($this->dir . $file));
+        }
+        foreach ($others as $file) {
+            $this->assertFileExists($this->dir . $file, $file);
+        }
+    }
+
+    public function testStaticFilesAreClearedBeforeTheDeployCommand(): void
+    {
+        $file = $this->dir . '/pub/static/adminhtml/Magento/backend/en_US/GetDropFlow_FreeShippingBar/js/a.js';
+        mkdir(dirname($file), 0775, true);
+        file_put_contents($file, 'old');
+        $zip = $this->zipFor('1.0.1');
+        $calls = 0;
+        $seen = [];
+        $commands = new class ($file, $seen) implements CommandRunner {
+            public $log = [];
+            private $file;
+            private $seen;
+
+            public function __construct($file, &$seen)
+            {
+                $this->file = $file;
+                $this->seen = &$seen;
+            }
+
+            public function magento(array $arguments): string
+            {
+                $this->seen[] = [implode(' ', $arguments), is_file($this->file)];
+                if ($arguments[0] === 'maintenance:status') {
+                    return 'Status: maintenance mode is not active.';
+                }
+                return $arguments[0] === 'module:status' ? 'Module is enabled' : '';
+            }
+        };
+        $service = $this->service($this->fakeHttp($zip, $this->signedManifest($zip, '1.0.1'), $calls), $commands);
+        $service->execute($service->check(true)['manifest']);
+        $deploy = array_values(array_filter($seen, static function (array $s): bool {
+            return strpos($s[0], 'setup:static-content:deploy') === 0;
+        }));
+        $this->assertNotEmpty($deploy);
+        $this->assertFalse($deploy[0][1], 'the old static file must already be gone when the deploy starts');
+    }
+
+    /** web/992 N983-4: the result of an earlier upgrade must not hide "Upgrade now" for a newer release. */
+    public function testOldFinishedStatusDoesNotHideANewerRelease(): void
+    {
+        $calls = 0;
+        $service = $this->service($this->fakeHttp('x', '{}', $calls), $this->fakeCommands());
+        $status = new UpgradeStatus($this->dir . '/var/work/status.json');
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['from' => '0.9.0', 'to' => '1.0.0']);
+        $this->assertSame('done', $service->statusSummary()['state'], 'no newer release known: result stays');
+        $this->assertSame('done', $service->statusSummary('1.0.0')['state'], 'same version is not newer: result stays');
+        $this->assertSame('idle', $service->statusSummary('1.0.1')['state'], 'newer release: old "done" is forgotten');
+        $this->assertFileDoesNotExist($this->dir . '/var/work/status.json');
+        // failed / rolled back: kept for the same release, forgotten for a newer one
+        $status->write(UpgradeStatus::ROLLED_BACK, 0, 0, '', 'back', ['to' => '1.0.1']);
+        $this->assertSame('rolled_back', $service->statusSummary('1.0.1')['state']);
+        $this->assertSame('idle', $service->statusSummary('1.0.2')['state']);
+        $status->write(UpgradeStatus::FAILED, 0, 0, '', 'no', ['to' => '1.0.1']);
+        $this->assertSame('failed', $service->statusSummary('1.0.1')['state']);
+        // a running upgrade is never touched; needs_manual stays visible
+        $status->write(UpgradeStatus::RUNNING, 1, 3, 'x');
+        $this->assertSame('running', $service->statusSummary('1.0.5')['state']);
+        $status->write(UpgradeStatus::NEEDS_MANUAL, 0, 0, '', 'help');
+        $this->assertSame('needs_manual', $service->statusSummary('1.0.5')['state']);
+    }
+
+    /** web/1001 N992-5: a manual install over a one-click upgrade must not leave the old "Done" note behind. */
+    public function testResultOfAnotherVersionIsIgnored(): void
+    {
+        $calls = 0;
+        $file = $this->dir . '/var/work/status.json';
+        $status = new UpgradeStatus($file);
+        // installed 1.2.0 (manual install); the status still says "done, upgraded to 1.1.0"
+        $service = $this->service($this->fakeHttp('x', '{}', $calls), $this->fakeCommands(), '1.2.0');
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['from' => '1.0.0', 'to' => '1.1.0']);
+        $this->assertSame('idle', $service->statusSummary()['state'], 'installed != target: old result ignored');
+        $this->assertFileDoesNotExist($file);
+        // the same with a newer release known
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['to' => '1.1.0']);
+        $this->assertSame('idle', $service->statusSummary('1.3.0')['state']);
+        // done for exactly the installed version stays (right after a one-click upgrade)
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok', ['to' => '1.2.0']);
+        $this->assertSame('done', $service->statusSummary()['state']);
+        // failed / rolled back: ignored once the installed version reached or passed the wanted one
+        $status->write(UpgradeStatus::ROLLED_BACK, 0, 0, '', 'back', ['to' => '1.2.0']);
+        $this->assertSame('idle', $service->statusSummary()['state'], 'wanted version is installed now');
+        $status->write(UpgradeStatus::FAILED, 0, 0, '', 'no', ['to' => '1.1.0']);
+        $this->assertSame('idle', $service->statusSummary()['state'], 'installed is newer than the wanted version');
+        // ...but kept while the wanted version is still not installed
+        $status->write(UpgradeStatus::ROLLED_BACK, 0, 0, '', 'back', ['to' => '1.3.0']);
+        $this->assertSame('rolled_back', $service->statusSummary()['state']);
+        // running / needs_manual / a status without a version are never touched
+        $status->write(UpgradeStatus::RUNNING, 1, 3, 'x', '', ['to' => '1.1.0']);
+        $this->assertSame('running', $service->statusSummary()['state']);
+        $status->write(UpgradeStatus::NEEDS_MANUAL, 0, 0, '', 'help', ['to' => '1.1.0']);
+        $this->assertSame('needs_manual', $service->statusSummary()['state']);
+        $status->write(UpgradeStatus::DONE, 0, 0, '', 'ok');
+        $this->assertSame('done', $service->statusSummary()['state']);
     }
 
     public function testFailureAfterTheSwapPutsTheOldVersionBack(): void
@@ -684,5 +814,67 @@ class UpgradeEngineTest extends TestCase
         $status->write(UpgradeStatus::RUNNING, 1, 6, 'x');
         $this->assertTrue($status->isRunning());
         $this->assertFalse($status->isRunning(time() + UpgradeStatus::STALE_SECONDS + 5));
+    }
+
+    /** web/1002 N995-1: "newest version" is the larger of the cached release and the installed version. */
+    public function testNewestVersionIsNeverBelowTheInstalledOne(): void
+    {
+        $calls = 0;
+        $service = $this->service($this->fakeHttp('x', '{}', $calls), $this->fakeCommands(), '1.2.0');
+        $this->assertSame('1.2.0', $service->newestKnown('1.1.0'), 'old cache, newer module installed by hand');
+        $this->assertSame('1.2.0', $service->newestKnown('1.2.0'));
+        $this->assertSame('1.3.0', $service->newestKnown('1.3.0'), 'a newer release still shows');
+        $this->assertSame('1.2.0', $service->newestKnown(''), 'nothing cached');
+        $this->assertSame('1.10.0', $service->newestKnown('1.10.0'), 'numeric, not text, comparison');
+        $this->assertSame('1.2.0', $service->newestKnown('garbage'), 'unreadable cache value never shows');
+        $this->assertSame('1.2.0', $service->newestKnown('1.1.0'));
+    }
+
+    /** web/1002 N995-1: the card sentence stays the same in all three languages; only the number changes. */
+    public function testNewestVersionLabelUnchangedInThreeLanguages(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/UpgradeCard.php');
+        $this->assertStringContainsString("'latest' => (string) __('Newest version:')", $php);
+        $expected = ['en_US' => 'Newest version:', 'es_ES' => 'Última versión:', 'zh_Hans_CN' => '最新版本：'];
+        foreach ($expected as $locale => $text) {
+            $found = '';
+            foreach (file($root . '/i18n/' . $locale . '.csv', FILE_IGNORE_NEW_LINES) as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                if (($c[0] ?? '') === 'Newest version:') {
+                    $found = $c[1] ?? '';
+                }
+            }
+            $this->assertSame($text, $found, $locale);
+        }
+        $js = (string) file_get_contents($root . '/view/adminhtml/web/js/upgrade-card-v120.js');
+        $this->assertStringContainsString("t.latest + ' ' + data.latest", $js);
+    }
+
+    /** web/1002 N992-1: every settings card starts with a visible-after-6s sentence, translated, never blank. */
+    public function testCardsHaveAFallbackSentenceInThreeLanguages(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        foreach (['UpgradeCard', 'AuthorizeCard', 'UsageCard'] as $card) {
+            $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/' . $card . '.php');
+            $this->assertStringContainsString('CardFallback::html()', $php, $card);
+        }
+        $fallback = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/CardFallback.php');
+        preg_match("/__\\('(.+)'\\);/", $fallback, $m);
+        $this->assertNotEmpty($m[1] ?? '');
+        foreach (['es_ES', 'zh_Hans_CN'] as $locale) {
+            $have = [];
+            foreach (file($root . '/i18n/' . $locale . '.csv', FILE_IGNORE_NEW_LINES) as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                $have[$c[0]] = $c[1] ?? '';
+            }
+            $this->assertArrayHasKey($m[1], $have, $locale);
+            $this->assertNotSame($m[1], $have[$m[1]], $locale);
+        }
+        foreach (['upgrade-card-v120', 'authorize-card-v120', 'usage-card'] as $js) {
+            $this->assertStringContainsString('$root.empty()', (string) file_get_contents(
+                $root . '/view/adminhtml/web/js/' . $js . '.js'
+            ), $js . ' must clear the fallback when it runs');
+        }
     }
 }

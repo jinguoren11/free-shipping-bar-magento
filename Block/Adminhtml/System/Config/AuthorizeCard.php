@@ -76,9 +76,9 @@ class AuthorizeCard extends Field
             'texts' => $this->texts(),
         ];
         return '<tr id="row_' . $this->escapeHtmlAttr($element->getHtmlId()) . '"><td colspan="4">'
-            . '<div id="gdf-fsb-authorize" class="gdf-fsb-authorize" aria-live="polite"></div>'
+            . '<div id="gdf-fsb-authorize" class="gdf-fsb-authorize" aria-live="polite">' . CardFallback::html() . '</div>'
             . '<script type="text/x-magento-init">' . (string) json_encode([
-                '#gdf-fsb-authorize' => ['GetDropFlow_FreeShippingBar/js/authorize-card' => $config],
+                '#gdf-fsb-authorize' => ['GetDropFlow_FreeShippingBar/js/authorize-card-v120' => $config],
             ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>'
             . '</td></tr>';
     }

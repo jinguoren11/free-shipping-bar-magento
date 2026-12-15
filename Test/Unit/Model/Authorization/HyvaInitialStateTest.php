@@ -136,4 +136,13 @@ class HyvaInitialStateTest extends TestCase
     {
         $this->assertFalse($this->state($this->gate(true), false)['visible']);
     }
+
+    /** H909-5: the stylesheet and the script are printed once per page, however many mount points render. */
+    public function testAssetsAreClaimedByTheFirstMountPointOnly(): void
+    {
+        $viewModel = (new \ReflectionClass(InitialState::class))->newInstanceWithoutConstructor();
+        $this->assertTrue($viewModel->claimAssets());
+        $this->assertFalse($viewModel->claimAssets());
+        $this->assertFalse($viewModel->claimAssets());
+    }
 }

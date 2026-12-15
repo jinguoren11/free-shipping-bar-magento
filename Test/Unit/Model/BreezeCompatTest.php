@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 class BreezeCompatTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../../..';
-    private const COMPONENT = 'GetDropFlow_FreeShippingBar/js/view/bar';
+    private const COMPONENT = 'GetDropFlow_FreeShippingBar/js/view/bar-v120';
 
     private function xml(): string
     {
@@ -24,9 +24,9 @@ class BreezeCompatTest extends TestCase
     public function testRegistersTheComponentUnderTheNameTheJsFileDeclares(): void
     {
         $this->assertStringContainsString('<item name="' . self::COMPONENT . '" xsi:type="array">', $this->xml());
-        $js = (string) file_get_contents(self::ROOT . '/view/frontend/web/js/view/bar.js');
+        $js = (string) file_get_contents(self::ROOT . '/view/frontend/web/js/view/bar-v120.js');
         $this->assertStringContainsString("component: '" . self::COMPONENT . "'", $js);
-        $this->assertFileExists(self::ROOT . '/view/frontend/web/js/view/bar.js');
+        $this->assertFileExists(self::ROOT . '/view/frontend/web/js/view/bar-v120.js');
     }
 
     public function testMiniCartBarIsADirectChildOfMinicartContentWithTheBreezeDisplayArea(): void
