@@ -85,17 +85,54 @@ class DiCompileRaceTest extends TestCase
         }
     }
 
-    public function testOtherFailuresAreNotRetried(): void
+    /** web/1013: any other di:compile failure is retried once (after cleaning generated/), then rethrown. */
+    public function testOtherFailureIsRetriedOnceAfterCleaning(): void
     {
-        $inner = $this->inner(0, 'Allowed memory size exhausted');
-        $inner->fail = 1;
+        $inner = $this->inner(1, 'Allowed memory size exhausted');
+        $logged = [];
+        $runner = new RetryingCommandRunner($inner, new GeneratedCleaner($this->root, 1, 0), function ($l) use (&$logged) {
+            $logged[] = $l;
+        }, 0);
+        $runner->magento(['setup:di:compile']);
+        $this->assertSame(2, $inner->calls);
+        $this->assertSame([true, true], $inner->cleanBefore, 'generated/ is emptied again before the retry');
+        $this->assertCount(1, $logged);
+    }
+
+    public function testOtherFailureStopsAfterOneRetry(): void
+    {
+        $inner = $this->inner(99, 'Allowed memory size exhausted');
         $runner = new RetryingCommandRunner($inner, new GeneratedCleaner($this->root, 1, 0), null, 0);
         try {
             $runner->magento(['setup:di:compile']);
             $this->fail('should throw');
         } catch (UpgradeRejected $e) {
-            $this->assertSame(1, $inner->calls);
+            $this->assertSame(2, $inner->calls);
         }
+    }
+
+    /** web/1013: the exit code and up to 4 KB of the output tail reach upgrade.log. */
+    public function testLogCarriesExitCodeAndFourKilobyteTail(): void
+    {
+        $logged = [];
+        mkdir($this->root . '/bin');
+        file_put_contents(
+            $this->root . '/bin/magento',
+            '<?php fwrite(STDERR, "HEAD-OLD\n"); for ($i = 0; $i < 400; $i++) { fwrite(STDERR, "#$i stack frame of the failing compile\n"); } fwrite(STDERR, "REAL-REASON-AT-END\n"); exit(7);'
+        );
+        $runner = new ShellCommandRunner(PHP_BINARY, $this->root, function ($l) use (&$logged) {
+            $logged[] = $l;
+        });
+        try {
+            $runner->magento(['setup:di:compile']);
+            $this->fail('should throw');
+        } catch (UpgradeRejected $e) {
+            $this->assertStringContainsString('setup:di:compile exit 7:', $logged[0]);
+        }
+        $this->assertStringContainsString('REAL-REASON-AT-END', $logged[0]);
+        $this->assertStringNotContainsString('HEAD-OLD', $logged[0]);
+        $this->assertGreaterThan(3000, strlen($logged[0]));
+        $this->assertLessThanOrEqual(4200, strlen($logged[0]));
     }
 
     public function testOtherCommandsPassThroughUntouched(): void
@@ -126,7 +163,7 @@ class DiCompileRaceTest extends TestCase
         // web/1001: the one-line summary first, then the last lines of the output one per log line
         $this->assertGreaterThan(1, count($logged));
         $this->assertStringContainsString('Directory not empty', $logged[0]);
-        $this->assertLessThanOrEqual(530, strlen($logged[0]));
+        $this->assertLessThanOrEqual(4200, strlen($logged[0]));
         $this->assertStringNotContainsString('ABC123SECRET', implode("\n", $logged));
         $this->assertStringContainsString('Directory not empty', implode("\n", $logged));
     }

@@ -17,6 +17,10 @@ use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * Builds the UpgradeService from the real Magento environment (download edition only).
+ *
+ * web/1013: keep the constructor signature (7 arguments) unchanged. An upgrade is run by the OLD installed code
+ * while Magento's compiled DI metadata is still old; a changed signature makes every status poll fail with
+ * ArgumentCountError in that window (ServiceFactoryContractTest guards this).
  */
 class ServiceFactory
 {
@@ -67,6 +71,16 @@ class ServiceFactory
     }
 
     /**
+     * Path of the status file. Needs no service and no other class: safe to call while an upgrade is in progress.
+     *
+     * @return string
+     */
+    public function statusFile(): string
+    {
+        return $this->directories->getPath(DirectoryList::VAR_DIR) . '/getdropflow_fsb_upgrade/status.json';
+    }
+
+    /**
      * Creates the service.
      *
      * @return UpgradeService
@@ -75,7 +89,7 @@ class ServiceFactory
     {
         $root = $this->directories->getRoot();
         $moduleDir = (string) $this->registrar->getPath(ComponentRegistrar::MODULE, self::MODULE);
-        $workDir = $this->directories->getPath(DirectoryList::VAR_DIR) . '/getdropflow_fsb_upgrade';
+        $workDir = dirname($this->statusFile());
         $parser = new ReleaseManifestParser();
         // Test hook for the test team only: a release server on this very machine (never an outside address).
         $test = (string) getenv('GETDROPFLOW_FSB_TEST_RELEASES');
