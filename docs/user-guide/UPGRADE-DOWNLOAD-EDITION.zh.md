@@ -17,7 +17,7 @@
    ```
    请使用与网站相同的 PHP 版本（例如 `php8.3 bin/magento ...`）。如果开始前店铺就在维护模式，它会保持原样。
 6. 如果卡片说你的服务器无法一键升级（例如用 Composer 安装、文件夹不可写、命令被禁止），会写明原因。这时请手动升级：下载新的 `free-shipping-bar-direct.zip`，替换文件夹，**删除本模块旧的静态文件**（`rm -rf pub/static/*/*/*/*/GetDropFlow_FreeShippingBar var/view_preprocessed/pub/static/*/*/*/*/GetDropFlow_FreeShippingBar`；`setup:static-content:deploy -f` 不会覆盖同名的旧文件，不删的话后台和前台会继续用旧的 JS/CSS），再执行上面同样的命令。手动部署静态文件时，要写上所有店铺视图**以及所有管理员用户**用到的语言（例如 `setup:static-content:deploy -f en_US es_ES zh_Hans_CN`）；漏掉某种语言，该语言下模块的脚本会 404。一键升级会自动做这一步（也会包含管理员用户的语言）。你的设置会保留。
-7. 从 1.1.0 一键升级到 1.2.0？这一跳由 1.1.0 的旧代码执行，无法自己清除旧静态文件（1.2.0 已给有改动的脚本换了新文件名，所以无害）。升级后如果设置页的卡片显示异常，请重新部署静态文件：`bin/magento setup:static-content:deploy -f && bin/magento cache:flush`。**生产模式下，如果某个管理员的界面语言不是 en_US 也不是任何店铺语言（例如 es_ES 或 zh_Hans_CN）：**1.1.0 的旧代码只部署 en_US 和店铺语言，该管理员的设置页加载不到新的卡片脚本（404），会显示一句提示而不是卡片；模块和提示条本身照常工作。请执行一次 `bin/magento setup:static-content:deploy -f en_US <所有店铺和管理员用到的语言>`（例如 `en_US es_ES zh_Hans_CN`）和 `bin/magento cache:flush`。只有这一次升级需要；从 1.2.0 起，升级会自己包含管理员语言。
+7. 从 1.1.0 一键升级到 1.2.0？这一跳由 1.1.0 的旧代码执行，无法自己清除旧静态文件（1.2.0 已给有改动的脚本换了新文件名，所以无害）。升级后如果设置页的卡片显示异常，请重新部署静态文件：`bin/magento setup:static-content:deploy -f && bin/magento cache:flush`。**生产模式下，如果某个管理员的界面语言不是 en_US 也不是任何店铺语言（例如 es_ES 或 zh_Hans_CN）：**1.1.0 的旧代码只部署 en_US 和店铺语言，该管理员的设置页加载不到新的卡片脚本（404），会显示一句提示而不是卡片；模块和免运费条本身照常工作。请执行一次 `bin/magento setup:static-content:deploy -f en_US <所有店铺和管理员用到的语言>`（例如 `en_US es_ES zh_Hans_CN`）和 `bin/magento cache:flush`。只有这一次升级需要；从 1.2.0 起，升级会自己包含管理员语言。
 第一次安装总是手动的；一键升级从下一个版本起可用。Hyvä 兼容模块需要手动升级（替换它的文件夹，同样删除 `pub/static` 与 `var/view_preprocessed/pub/static` 下的 `GetDropFlow_FreeShippingBarHyva`，再执行同样的命令）。
 
 ## 每个版本的两个包
