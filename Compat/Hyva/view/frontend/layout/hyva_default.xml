@@ -1,6 +1,10 @@
 <?xml version="1.0"?>
 <!-- Hyva only. The Luma mini cart region does not exist in Hyva: the bar goes into the Hyva cart drawer (cart-drawer.items.before). The footer mount is a spare used only when a custom mini cart position is set. -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- Same path as the main module's default.xml: Magento keeps one link per path. Guarantees the style even if a theme drops the main module's head entry. -->
+        <css src="GetDropFlow_FreeShippingBar::css/bar.css"/>
+    </head>
     <body>
         <referenceBlock name="gdf.fsb.minicart" remove="true"/>
         <referenceContainer name="cart-drawer.items.before">

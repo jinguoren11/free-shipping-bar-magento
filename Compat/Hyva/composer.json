@@ -2,7 +2,6 @@
     "name": "getdropflow/module-free-shipping-bar-hyva",
     "description": "Hyva theme compatibility for the Free Shipping Progress Bar module (Alpine.js, no Knockout / RequireJS).",
     "type": "magento2-module",
-    "version": "1.2.0",
     "license": "MIT",
     "require": {
         "php": ">=8.1",
