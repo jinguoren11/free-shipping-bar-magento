@@ -141,7 +141,7 @@ define([
 
     return Component.extend({
         // Breeze (Swissup) registers a UI component under this name; Luma ignores it.
-        component: 'GetDropFlow_FreeShippingBar/js/view/bar',
+        component: 'GetDropFlow_FreeShippingBar/js/view/bar-v120',
 
         defaults: {
             template: 'GetDropFlow_FreeShippingBar/bar',

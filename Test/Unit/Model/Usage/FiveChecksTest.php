@@ -222,4 +222,18 @@ class FiveChecksTest extends TestCase
             }
         }
     }
+
+    /** web/1003: the Usage statistics card is shown only to an authorized store (nothing is sent otherwise); the
+     * upgrade note in Chinese calls the bar "免运费条", never the ambiguous "提示条". */
+    public function testUsageCardOnlyForAuthorizedStoreAndUpgradeNoteWording(): void
+    {
+        $card = $this->source('Block/Adminhtml/System/Config/UsageCard.php');
+        $this->assertMatchesRegularExpression('/if \(\$preview === \'\'\) \{\s*return \'\';/', $card);
+        $this->assertStringContainsString('CardFallback::html()', $card);
+        foreach (['docs/user-guide/UPGRADE-DOWNLOAD-EDITION.zh.md', 'docs/user-guide/客户教程.zh.md'] as $f) {
+            $this->assertStringContainsString('模块和免运费条', $this->source($f), $f);
+            $this->assertStringNotContainsString('模块和提示条', $this->source($f), $f);
+        }
+        $this->assertStringNotContainsString('提示条', $this->source('build/release-notes.1.2.0.json'));
+    }
 }

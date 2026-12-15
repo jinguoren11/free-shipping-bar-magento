@@ -47,7 +47,7 @@ class UsageCard extends Field
             'texts' => $this->texts(),
         ];
         return '<tr id="row_' . $this->escapeHtmlAttr($element->getHtmlId()) . '"><td colspan="4">'
-            . '<div id="gdf-fsb-usage" class="gdf-fsb-card" aria-live="polite"></div>'
+            . '<div id="gdf-fsb-usage" class="gdf-fsb-card" aria-live="polite">' . CardFallback::html() . '</div>'
             . '<script type="text/x-magento-init">' . (string) json_encode([
                 '#gdf-fsb-usage' => ['GetDropFlow_FreeShippingBar/js/usage-card' => $config],
             ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>'

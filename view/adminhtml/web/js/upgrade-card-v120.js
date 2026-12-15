@@ -77,6 +77,10 @@ define(['jquery'], function ($) {
                 note = data.notes && (data.notes[lang] || data.notes.en),
                 why;
 
+            // web/992: the result of an earlier upgrade ("done") must not hide "Upgrade now" for a newer release
+            if (s.state === 'done' && data.newer && s.to && data.latest && s.to !== data.latest) {
+                s = {};
+            }
             state = data;
             $root.empty().append($('<strong></strong>').text(t.title));
             $root.append(line(t.current + ' ' + (data.current || config.current)));
@@ -106,6 +110,9 @@ define(['jquery'], function ($) {
                 $root.append(line(t.rolledBack + ' ' + (t.errors[s.reason] || '')));
             } else if (s.state === 'needs_manual') {
                 $root.append(line(t.needsManual));
+            }
+            if (s.state === 'failed' || s.state === 'rolled_back' || s.state === 'needs_manual') {
+                $root.append(line(t.logHint)); // web/1001 N992-3: where the technical details are
             }
             if (data.newer && note) {
                 $root.append(line(t.notes + ' ' + note));
@@ -143,15 +150,18 @@ define(['jquery'], function ($) {
             }).done(function (data) {
                 failures = 0;
                 done(data);
-            }).fail(function () {
+            }).fail(function (xhr) {
                 var busy = state.status && (state.status.state === 'running' || state.status.state === 'queued');
 
                 // while the shop is in maintenance mode the answer is a 503 page: keep asking, quietly
                 failures += 1;
                 if (busy && failures < maxFailures) {
                     render($.extend({}, state, {offline: true}));
+                } else if (xhr && xhr.status === 503) {
+                    // web/872: Magento's own maintenance page (the admin IP is not on the exemption list): say so, not "download failed"
+                    render($.extend({}, state, {error: 'SHOP_IN_MAINTENANCE'}));
                 } else {
-                    render($.extend({}, state, {error: 'DOWNLOAD_FAILED'}));
+                    render($.extend({}, state, {error: 'UNEXPECTED_RESPONSE'}));
                 }
             });
         };
