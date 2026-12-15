@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const code = fs.readFileSync(path.join(__dirname, '../../view/frontend/web/js/view/bar.js'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '../../view/frontend/web/js/view/bar-v120.js'), 'utf8');
 
 function observable(initial) {
     let value = initial; const subs = [];

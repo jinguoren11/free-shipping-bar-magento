@@ -11,6 +11,7 @@ use GetDropFlow\FreeShippingBar\Model\MoreTools\Catalog;
 use Magento\Backend\Block\Template\Context;
 use Magento\Config\Block\System\Config\Form\Field;
 use Magento\Framework\Data\Form\Element\AbstractElement;
+use Magento\Framework\Locale\ResolverInterface;
 
 /**
  * Small static "More tools" panel at the bottom of the settings page.
@@ -29,16 +30,28 @@ class MoreTools extends Field
     private $config;
 
     /**
+     * @var ResolverInterface
+     */
+    private $locale;
+
+    /**
      * @param Context $context
      * @param Catalog $catalog
      * @param Config $config
+     * @param ResolverInterface $locale
      * @param array $data
      */
-    public function __construct(Context $context, Catalog $catalog, Config $config, array $data = [])
-    {
+    public function __construct(
+        Context $context,
+        Catalog $catalog,
+        Config $config,
+        ResolverInterface $locale,
+        array $data = []
+    ) {
         parent::__construct($context, $data);
         $this->catalog = $catalog;
         $this->config = $config;
+        $this->locale = $locale;
     }
 
     /**
@@ -50,7 +63,7 @@ class MoreTools extends Field
             return '';
         }
         $items = '';
-        foreach ($this->catalog->getItems() as $item) {
+        foreach ($this->catalog->getItems((string) $this->locale->getLocale()) as $item) {
             $items .= '<li class="gdf-fsb-tools__item"><strong>' . $this->escapeHtml($item['name'])
                 . '</strong> &mdash; '
                 . $this->escapeHtml((string) __($item['description'])) . ' '
