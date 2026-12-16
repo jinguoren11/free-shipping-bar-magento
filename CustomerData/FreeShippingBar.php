@@ -11,6 +11,7 @@ use GetDropFlow\FreeShippingBar\Model\Config;
 use GetDropFlow\FreeShippingBar\Model\AmountFormatter;
 use GetDropFlow\FreeShippingBar\Model\SectionDataBuilder;
 use GetDropFlow\FreeShippingBar\Model\SectionSettings;
+use GetDropFlow\FreeShippingBar\Model\TaxInclusiveSubtotal;
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Customer\CustomerData\SectionSourceInterface;
 use Magento\Framework\Locale\ResolverInterface;
@@ -63,6 +64,11 @@ class FreeShippingBar implements SectionSourceInterface
     private $access;
 
     /**
+     * @var TaxInclusiveSubtotal
+     */
+    private $taxSubtotal;
+
+    /**
      * @param Config $config
      * @param SectionDataBuilder $builder
      * @param CheckoutSession $checkoutSession
@@ -71,6 +77,7 @@ class FreeShippingBar implements SectionSourceInterface
      * @param StoreManagerInterface $storeManager
      * @param ResolverInterface $localeResolver
      * @param Access $access
+     * @param TaxInclusiveSubtotal|null $taxSubtotal
      */
     public function __construct(
         Config $config,
@@ -80,7 +87,8 @@ class FreeShippingBar implements SectionSourceInterface
         SectionSettings $settings,
         StoreManagerInterface $storeManager,
         ResolverInterface $localeResolver,
-        Access $access
+        Access $access,
+        ?TaxInclusiveSubtotal $taxSubtotal = null
     ) {
         $this->config = $config;
         $this->builder = $builder;
@@ -90,6 +98,7 @@ class FreeShippingBar implements SectionSourceInterface
         $this->storeManager = $storeManager;
         $this->localeResolver = $localeResolver;
         $this->access = $access;
+        $this->taxSubtotal = $taxSubtotal ?: new TaxInclusiveSubtotal();
     }
 
     /**
@@ -110,11 +119,31 @@ class FreeShippingBar implements SectionSourceInterface
             $this->config->getThreshold($storeId),
             $isEmpty,
             !$isEmpty && $quote->isVirtual(),
-            $isEmpty ? 0.0 : (float) $quote->getBaseSubtotalWithDiscount(),
+            $isEmpty ? 0.0 : $this->amount($quote, $storeId),
             $this->settings->get($storeId),
             function (float $baseAmount) use ($store): string {
                 return $this->formatter->format($baseAmount, $store);
             }
+        );
+    }
+
+    /**
+     * Amount compared with the threshold: same basis as Magento Free Shipping (tax inclusive when prices include tax).
+     *
+     * @param \Magento\Quote\Model\Quote $quote
+     * @param int $storeId
+     * @return float
+     */
+    private function amount($quote, int $storeId): float
+    {
+        $address = $quote->isVirtual() ? $quote->getBillingAddress() : $quote->getShippingAddress();
+        $goodsTax = (float) $address->getBaseTaxAmount() - (float) $address->getBaseShippingTaxAmount();
+
+        return $this->taxSubtotal->resolve(
+            (float) $quote->getBaseSubtotalWithDiscount(),
+            $goodsTax,
+            $this->config->priceIncludesTax($storeId),
+            $this->config->getCartDisplaySubtotal($storeId)
         );
     }
 }

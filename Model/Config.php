@@ -17,6 +17,8 @@ class Config
 {
     private const PATH = 'getdropflow_fsb/';
     private const CARRIER_ACTIVE = 'carriers/freeshipping/active';
+    private const PRICE_INCLUDES_TAX = 'tax/calculation/price_includes_tax';
+    private const CART_DISPLAY_SUBTOTAL = 'tax/cart_display/subtotal';
     private const CARRIER_SUBTOTAL = 'carriers/freeshipping/free_shipping_subtotal';
 
     /**
@@ -80,6 +82,28 @@ class Config
         }
         $amount = (float) $this->scopeConfig->getValue(self::CARRIER_SUBTOTAL, ScopeInterface::SCOPE_STORE, $storeId);
         return $amount > 0 ? $amount : null;
+    }
+
+    /**
+     * Catalog prices are entered including tax.
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function priceIncludesTax($storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::PRICE_INCLUDES_TAX, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    /**
+     * Cart subtotal display: 1 excluding tax, 2 including tax, 3 both.
+     *
+     * @param int|string|null $storeId
+     * @return int
+     */
+    public function getCartDisplaySubtotal($storeId = null): int
+    {
+        return (int) $this->scopeConfig->getValue(self::CART_DISPLAY_SUBTOTAL, ScopeInterface::SCOPE_STORE, $storeId) ?: 1;
     }
 
     /**

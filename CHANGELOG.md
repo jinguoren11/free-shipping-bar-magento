@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (draft, web/826)
+- Tax-inclusive price stores (catalog prices include tax and the cart shows prices including tax): the bar's "amount so far" now uses the tax-inclusive subtotal after discounts, the same basis Magento Free Shipping uses, so the bar and checkout agree. All other stores are unchanged.
+
 ## 1.2.2 (DRAFT - not released; based on 1.2.1, PR #30)
 - **One-click upgrade: the settings page works in every admin language afterwards** (web/1019, from asus-1015 problem 2: after a one-click upgrade in production mode, an admin whose interface language is es_ES or zh_Hans_CN saw the Updates, Authorization and Usage statistics cards blank - 404 for `authorize-card-v120.js`, `usage-card.js`, `upgrade-card-v120.js` - until `setup:static-content:deploy -f en_US es_ES zh_Hans_CN` was run by hand):
   - The static files are now deployed for: `en_US`, every store view language, the default language, the interface language of every admin user **and every language the plugin ships a translation for** (`i18n/*.csv`: es_ES, zh_Hans_CN). An admin can switch the language at the login page or in the account settings without it being stored in `admin_user`, which is why the admin list alone was not enough.
