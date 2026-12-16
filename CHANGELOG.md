@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2 (DRAFT - not released; based on 1.2.1, PR #30)
+- **One-click upgrade: the settings page works in every admin language afterwards** (web/1019, from asus-1015 problem 2: after a one-click upgrade in production mode, an admin whose interface language is es_ES or zh_Hans_CN saw the Updates, Authorization and Usage statistics cards blank - 404 for `authorize-card-v120.js`, `usage-card.js`, `upgrade-card-v120.js` - until `setup:static-content:deploy -f en_US es_ES zh_Hans_CN` was run by hand):
+  - The static files are now deployed for: `en_US`, every store view language, the default language, the interface language of every admin user **and every language the plugin ships a translation for** (`i18n/*.csv`: es_ES, zh_Hans_CN). An admin can switch the language at the login page or in the account settings without it being stored in `admin_user`, which is why the admin list alone was not enough.
+  - The same list is used by the restore after a failed or killed upgrade (both paths run the same rebuild commands). The deploy has no `--theme` option, so Luma, Hyvä and any other theme get the files.
+  - `upgrade.log` now starts every upgrade with `static files will be deployed for: <languages>`.
+  - **Important:** an upgrade is carried out by the installed engine, so the upgrade 1.2.1 -> 1.2.2 itself still runs the 1.2.1 engine. If the three cards are blank in es_ES / zh_Hans_CN after it, run `bin/magento setup:static-content:deploy -f en_US es_ES zh_Hans_CN` and `bin/magento cache:flush` once. From 1.2.2 on the upgrade does it by itself.
+  - No change to the Hyvä compatibility module (it has no admin part and no language files).
+
 ## 1.2.1 (DRAFT - not released)
 - **One-click upgrade, first-try failure** (web/1013, from the asus-1009 report: on a clean 1.1.0 -> 1.2.0 upgrade with the settings page open the first try failed at `setup:di:compile`, rolled back, and the second try worked):
   - While an upgrade is in progress (queued / running) the status poll of the settings page answers from the status file only; it no longer builds the upgrade service, so a poll in the window "new files, old compiled DI metadata" cannot fail with an `ArgumentCountError`. `ServiceFactory` keeps its constructor signature for the same reason (guarded by a test).

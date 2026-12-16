@@ -236,6 +236,7 @@ class UpgradeService
     public function execute(ReleaseManifest $manifest): string
     {
         $runner = new UpgradeRunner($this->status);
+        $this->status->log('static files will be deployed for: ' . implode(' ', $this->locales));
         $result = $runner->run(
             $this->steps($manifest),
             function (): void {
