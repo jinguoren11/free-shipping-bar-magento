@@ -9,11 +9,15 @@ namespace GetDropFlow\FreeShippingBar\Model\Upgrade;
 /**
  * Wraps the real runner. Before setup:di:compile it empties generated/code and generated/metadata itself, and when
  * the compile still fails with "Directory not empty" (a web request wrote a class while Magento was deleting) it
- * cleans and tries again, up to two more times, before the failure reaches the upgrade and triggers the roll-back.
+ * cleans and tries again, up to two more times; any other failure is tried once more after a clean (web/1013: a
+ * one-off first failure was seen on a clean 1.1.0 -> 1.2.0 upgrade), before the failure reaches the upgrade and
+ * triggers the roll-back.
  */
 class RetryingCommandRunner implements CommandRunner
 {
     private const EXTRA_TRIES = 2;
+    /** Retries for a failure that is not the "Directory not empty" race. */
+    private const OTHER_TRIES = 1;
 
     /** @var CommandRunner */
     private $inner;
@@ -51,10 +55,15 @@ class RetryingCommandRunner implements CommandRunner
             try {
                 return $this->inner->magento($arguments);
             } catch (UpgradeRejected $e) {
-                if ($try >= self::EXTRA_TRIES || !self::isCleanupRace($e->getMessage())) {
+                $race = self::isCleanupRace($e->getMessage());
+                $max = $race ? self::EXTRA_TRIES : self::OTHER_TRIES;
+                if ($try >= $max) {
                     throw $e;
                 }
-                $this->note('setup:di:compile hit "Directory not empty", retry ' . ($try + 1) . ' of ' . self::EXTRA_TRIES);
+                $this->note($race
+                    ? 'setup:di:compile hit "Directory not empty", retry ' . ($try + 1) . ' of ' . self::EXTRA_TRIES
+                    : 'setup:di:compile failed, cleaned generated/code and generated/metadata, retry '
+                        . ($try + 1) . ' of ' . self::OTHER_TRIES);
                 if ($this->delay > 0) {
                     sleep($this->delay);
                 }

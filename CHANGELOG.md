@@ -1,7 +1,22 @@
 # Changelog
 
-## Unreleased (DRAFT, web/939; not part of 1.2.0)
+## Unreleased (DRAFT, web/939; not part of any release yet)
 - Download edition: new switch **Send usage statistics** (Stores > Configuration > Sales > Free Shipping Progress Bar > Usage statistics), on by default. Off: no daily check-in. Authorization, the license check and one-click upgrade are not affected; "Disconnect this store" still sends its one-line notice. The license check still tells the server that the store is online (store address and site token only). Off to on: the next cron run is a first report again.
+
+## 1.2.2 (DRAFT - not released; based on 1.2.1, PR #30)
+- **One-click upgrade: the settings page works in every admin language afterwards** (web/1019, from asus-1015 problem 2: after a one-click upgrade in production mode, an admin whose interface language is es_ES or zh_Hans_CN saw the Updates, Authorization and Usage statistics cards blank - 404 for `authorize-card-v120.js`, `usage-card.js`, `upgrade-card-v120.js` - until `setup:static-content:deploy -f en_US es_ES zh_Hans_CN` was run by hand):
+  - The static files are now deployed for: `en_US`, every store view language, the default language, the interface language of every admin user **and every language the plugin ships a translation for** (`i18n/*.csv`: es_ES, zh_Hans_CN). An admin can switch the language at the login page or in the account settings without it being stored in `admin_user`, which is why the admin list alone was not enough.
+  - The same list is used by the restore after a failed or killed upgrade (both paths run the same rebuild commands). The deploy has no `--theme` option, so Luma, Hyvä and any other theme get the files.
+  - `upgrade.log` now starts every upgrade with `static files will be deployed for: <languages>`.
+  - **Important:** an upgrade is carried out by the installed engine, so the upgrade 1.2.1 -> 1.2.2 itself still runs the 1.2.1 engine. If the three cards are blank in es_ES / zh_Hans_CN after it, run `bin/magento setup:static-content:deploy -f en_US es_ES zh_Hans_CN` and `bin/magento cache:flush` once. From 1.2.2 on the upgrade does it by itself.
+  - No change to the Hyvä compatibility module (it has no admin part and no language files).
+
+## 1.2.1 (DRAFT - not released)
+- **One-click upgrade, first-try failure** (web/1013, from the asus-1009 report: on a clean 1.1.0 -> 1.2.0 upgrade with the settings page open the first try failed at `setup:di:compile`, rolled back, and the second try worked):
+  - While an upgrade is in progress (queued / running) the status poll of the settings page answers from the status file only; it no longer builds the upgrade service, so a poll in the window "new files, old compiled DI metadata" cannot fail with an `ArgumentCountError`. `ServiceFactory` keeps its constructor signature for the same reason (guarded by a test).
+  - `setup:di:compile` that fails for any other reason is retried once after emptying `generated/code` and `generated/metadata` again (the "Directory not empty" race keeps its two retries).
+  - `upgrade.log` now carries the exit code and the last 4096 characters (was 500) of the output of a failed command; the last 40 lines (secrets and e-mail addresses hidden) stay.
+  - **Important:** an upgrade is carried out by the code that is already installed. These fixes reach a shop only once 1.2.1 is installed; upgrading 1.1.0 or 1.2.0 to 1.2.1 still runs the old engine. For those shops the tutorials say: if the page reports that the upgrade did not work, the shop has been put back to the previous version automatically, press **Upgrade now** again; if it fails again use the manual upgrade.
 
 ## 1.2.0
 - Download edition, settings page (Stores > Configuration > Sales > Free Shipping Progress Bar): the five standard items of every GetDropFlow plugin are now complete.

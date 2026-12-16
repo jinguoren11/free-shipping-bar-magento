@@ -9,12 +9,12 @@ namespace GetDropFlow\FreeShippingBar\Model\Upgrade;
 /**
  * Runs "php bin/magento ..." with proc_open (download edition only), so the real stdout/stderr of a failing command
  * is available. Every argument is escaped; a non-zero exit becomes an UpgradeRejected that carries the end of the
- * output, and that same tail (last 500 characters) goes to upgrade.log through $log, followed by the last 40 lines
+ * output, and that same tail (last 4096 characters, web/1013) goes to upgrade.log through $log, followed by the last 40 lines
  * (redacted) one per log line.
  */
 class ShellCommandRunner implements CommandRunner
 {
-    private const TAIL = 500;
+    private const TAIL = 4096;
     public const LAST_LINES = 40;
     private const LINE_MAX = 400;
 
