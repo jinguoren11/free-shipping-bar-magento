@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace GetDropFlow\FreeShippingBar\Model\Upgrade;
 
+use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\ClearStaticStep;
 use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\CommandsStep;
 use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\DownloadStep;
 use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\ExtractStep;
@@ -53,6 +54,8 @@ class UpgradeService
     private $apiUrl;
     /** @var string[] */
     private $urlPrefixes;
+    /** @var string */
+    private $root = '';
     /** @var int seconds to wait between two tries to rebuild the restored shop (killed child commands may still run) */
     private $rebuildRetryDelay = 15;
 
@@ -72,6 +75,8 @@ class UpgradeService
      * @param string[] $locales locales to deploy static files for
      * @param string $apiUrl where the newest release is announced (a local address only in tests)
      * @param string[] $urlPrefixes allowed download address starts
+     * @param string $root Magento root folder; when given, the old static files of this module are deleted before
+     *     the new ones are deployed (an older file with the same name is otherwise never replaced)
      */
     public function __construct(
         string $workDir,
@@ -88,8 +93,10 @@ class UpgradeService
         bool $productionMode,
         array $locales,
         string $apiUrl = ReleaseManifest::LATEST_RELEASE_API,
-        array $urlPrefixes = [ReleaseManifest::DEFAULT_URL_PREFIX]
+        array $urlPrefixes = [ReleaseManifest::DEFAULT_URL_PREFIX],
+        string $root = ''
     ) {
+        $this->root = $root;
         $this->workDir = $workDir;
         $this->moduleDir = $moduleDir;
         $this->status = $status;
@@ -137,6 +144,22 @@ class UpgradeService
         } catch (UpgradeRejected $e) {
             return $this->result(null, $e->reason, $now);
         }
+    }
+
+    /**
+     * The "newest version" the card shows: the larger of the cached release and the installed version, so a module
+     * installed by hand (1.2.0) never sits next to an older cached "newest" (1.1.0). web/1002 N995-1.
+     *
+     * @param string $cachedLatest version of the cached / fetched release (may be empty or not a version)
+     * @return string
+     */
+    public function newestKnown(string $cachedLatest): string
+    {
+        $cachedIsVersion = $this->parser->isNewer($cachedLatest, '0.0.0');
+        if (!$cachedIsVersion || $this->parser->isNewer($this->currentVersion, $cachedLatest)) {
+            return $this->currentVersion;
+        }
+        return $cachedLatest;
     }
 
     /**
@@ -198,6 +221,7 @@ class UpgradeService
             new ExtractStep($zip, $new),
             new MaintenanceStep($this->commands, $this->maintenanceMarker()),
             new SwapStep($this->moduleDir, $new, $this->backupDir()),
+            new ClearStaticStep($this->root),
             new CommandsStep($this->commands, $this->rebuildCommands(), 'Install the new version'),
             new VerifyStep($this->commands, $this->moduleDir, $manifest->version),
         ];
@@ -212,9 +236,11 @@ class UpgradeService
     public function execute(ReleaseManifest $manifest): string
     {
         $runner = new UpgradeRunner($this->status);
+        $this->status->log('static files will be deployed for: ' . implode(' ', $this->locales));
         $result = $runner->run(
             $this->steps($manifest),
             function (): void {
+                $this->clearStatic();
                 foreach ($this->rebuildCommands() as $arguments) {
                     $this->commands->magento($arguments);
                 }
@@ -355,6 +381,7 @@ class UpgradeService
         $tries = 3;
         for ($try = 1; $try <= $tries; $try++) {
             try {
+                $this->clearStatic();
                 foreach ($this->rebuildCommands() as $arguments) {
                     $this->commands->magento($arguments);
                 }
@@ -380,6 +407,18 @@ class UpgradeService
     public function setRebuildRetryDelay(int $seconds): void
     {
         $this->rebuildRetryDelay = $seconds;
+    }
+
+    /**
+     * Deletes the module's old deployed static files (only when the Magento root is known).
+     *
+     * @return void
+     */
+    private function clearStatic(): void
+    {
+        if ($this->root !== '') {
+            (new ClearStaticStep($this->root))->clear();
+        }
     }
 
     /**
@@ -412,11 +451,57 @@ class UpgradeService
     /**
      * Current progress for the settings page.
      *
+     * @param string|null $latest newest release version found by the last check; a finished upgrade of something
+     *     else is then forgotten (see below)
      * @return array
      */
-    public function statusSummary(): array
+    public function statusSummary(?string $latest = null): array
     {
-        return $this->status->read();
+        $data = $this->status->read();
+        if ($this->isLeftOver($data)) {
+            $this->status->clear();
+            $data = $this->status->read();
+        }
+        if ($latest === null || $latest === '' || !$this->parser->isNewer($latest, $this->currentVersion)) {
+            return $data;
+        }
+        // web/992 (N983-4): a result of an earlier upgrade must not hide the "Upgrade now" button of a newer release.
+        // "done" is always old when a newer release exists; failed / rolled back only count for that same release.
+        $state = $data['state'];
+        $old = $state === UpgradeStatus::DONE
+            || (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK], true)
+                && (string) ($data['to'] ?? '') !== $latest);
+        if ($old) {
+            $this->status->clear();
+            return $this->status->read();
+        }
+        return $data;
+    }
+
+    /**
+     * web/1001 (N992-5): a finished result that does not belong to the version installed now is old news, for
+     * example after a manual install of another version over a one-click upgrade. "done" is only true while the
+     * installed version is the one it names; "failed" / "rolled back" only matter while the version they wanted
+     * is still not installed (installed version >= wanted version: nothing to report). Without a version in the
+     * status there is nothing to compare, the result stays.
+     *
+     * @param array $data
+     * @return bool
+     */
+    private function isLeftOver(array $data): bool
+    {
+        $to = (string) ($data['to'] ?? '');
+        $state = (string) ($data['state'] ?? '');
+        if ($to === '' || $this->currentVersion === '') {
+            return false;
+        }
+        if ($state === UpgradeStatus::DONE) {
+            return $to !== $this->currentVersion;
+        }
+        if (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK], true)) {
+            return !$this->parser->isNewer($to, $this->currentVersion);
+        }
+        return false;
     }
 
     /**

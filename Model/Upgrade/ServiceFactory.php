@@ -10,12 +10,17 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\State;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Shell;
 use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\Files;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * Builds the UpgradeService from the real Magento environment (download edition only).
+ *
+ * web/1013: keep the constructor signature (7 arguments) unchanged. An upgrade is run by the OLD installed code
+ * while Magento's compiled DI metadata is still old; a changed signature makes every status poll fail with
+ * ArgumentCountError in that window (ServiceFactoryContractTest guards this).
  */
 class ServiceFactory
 {
@@ -33,6 +38,8 @@ class ServiceFactory
     private $config;
     /** @var Shell */
     private $shell;
+    /** @var ResourceConnection */
+    private $resource;
     /** @var string|null */
     private $php;
 
@@ -43,6 +50,7 @@ class ServiceFactory
      * @param StoreManagerInterface $stores
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $config
      * @param Shell $shell
+     * @param ResourceConnection $resource
      */
     public function __construct(
         DirectoryList $directories,
@@ -50,7 +58,8 @@ class ServiceFactory
         State $state,
         StoreManagerInterface $stores,
         \Magento\Framework\App\Config\ScopeConfigInterface $config,
-        Shell $shell
+        Shell $shell,
+        ResourceConnection $resource
     ) {
         $this->directories = $directories;
         $this->registrar = $registrar;
@@ -58,6 +67,17 @@ class ServiceFactory
         $this->stores = $stores;
         $this->config = $config;
         $this->shell = $shell;
+        $this->resource = $resource;
+    }
+
+    /**
+     * Path of the status file. Needs no service and no other class: safe to call while an upgrade is in progress.
+     *
+     * @return string
+     */
+    public function statusFile(): string
+    {
+        return $this->directories->getPath(DirectoryList::VAR_DIR) . '/getdropflow_fsb_upgrade/status.json';
     }
 
     /**
@@ -69,7 +89,7 @@ class ServiceFactory
     {
         $root = $this->directories->getRoot();
         $moduleDir = (string) $this->registrar->getPath(ComponentRegistrar::MODULE, self::MODULE);
-        $workDir = $this->directories->getPath(DirectoryList::VAR_DIR) . '/getdropflow_fsb_upgrade';
+        $workDir = dirname($this->statusFile());
         $parser = new ReleaseManifestParser();
         // Test hook for the test team only: a release server on this very machine (never an outside address).
         $test = (string) getenv('GETDROPFLOW_FSB_TEST_RELEASES');
@@ -77,11 +97,13 @@ class ServiceFactory
         $http = new CurlHttpClient($local ? $test : '');
         $composer = json_decode(Files::read($moduleDir . '/composer.json'), true);
 
+        $status = new UpgradeStatus($workDir . '/status.json');
+
         return new UpgradeService(
             $workDir,
             $moduleDir,
-            new UpgradeStatus($workDir . '/status.json'),
-            new ShellCommandRunner($this->shell, $this->phpBinary(), $root),
+            $status,
+            $this->commandRunner($root, $status),
             $http,
             new PackageInspector(),
             $parser,
@@ -90,9 +112,30 @@ class ServiceFactory
             ReleaseKey::PUBLIC_KEY_BASE64,
             is_array($composer) ? (string) ($composer['version'] ?? '') : '',
             $this->state->getMode() === State::MODE_PRODUCTION,
-            $this->locales(),
+            $this->locales($moduleDir),
             $local ? $test . 'latest.json' : ReleaseManifest::LATEST_RELEASE_API,
-            $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX]
+            $local ? [$test] : [ReleaseManifest::DEFAULT_URL_PREFIX],
+            $root
+        );
+    }
+
+    /**
+     * The runner for bin/magento commands: proc_open based, with the generated/ clean-up and the retry around
+     * setup:di:compile. Its output tails go to upgrade.log.
+     *
+     * @param string $root
+     * @param UpgradeStatus $status
+     * @return CommandRunner
+     */
+    private function commandRunner(string $root, UpgradeStatus $status): CommandRunner
+    {
+        $log = static function (string $line) use ($status): void {
+            $status->log($line);
+        };
+        return new RetryingCommandRunner(
+            new ShellCommandRunner($this->phpBinary(), $root, $log),
+            new GeneratedCleaner($root),
+            $log
         );
     }
 
@@ -196,19 +239,36 @@ class ServiceFactory
     }
 
     /**
-     * Locales to deploy static files for: all store views plus en_US.
+     * Locales to deploy static files for: en_US, all store views, the default language and the interface language
+     * of every admin user (web/1001 N992-1) and the languages the module is translated into (web/1019; see LocaleSet).
+     *
+     * @param string $moduleDir
+     * @return string[]
+     */
+    private function locales(string $moduleDir): array
+    {
+        $stores = [(string) $this->config->getValue('general/locale/code')];
+        foreach ($this->stores->getStores() as $store) {
+            $stores[] = (string) $this->config->getValue('general/locale/code', 'store', $store->getId());
+        }
+        return LocaleSet::merge($stores, $this->adminLocales(), LocaleSet::shipped($moduleDir));
+    }
+
+    /**
+     * interface_locale of all admin users. A database problem here must not stop the upgrade.
      *
      * @return string[]
      */
-    private function locales(): array
+    private function adminLocales(): array
     {
-        $locales = ['en_US'];
-        foreach ($this->stores->getStores() as $store) {
-            $code = (string) $this->config->getValue('general/locale/code', 'store', $store->getId());
-            if (preg_match('/^[a-z]{2}_[A-Z]{2}$/', $code) === 1) {
-                $locales[$code] = $code;
-            }
+        try {
+            $connection = $this->resource->getConnection();
+            $table = $this->resource->getTableName('admin_user');
+            return array_map('strval', (array) $connection->fetchCol(
+                'SELECT DISTINCT interface_locale FROM ' . $table . ' WHERE interface_locale IS NOT NULL'
+            ));
+        } catch (\Throwable $e) {
+            return [];
         }
-        return array_values(array_unique($locales));
     }
 }

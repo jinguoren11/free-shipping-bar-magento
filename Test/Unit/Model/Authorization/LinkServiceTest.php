@@ -228,7 +228,7 @@ class LinkServiceTest extends TestCase
     public function testTheTypedKeyDoesNotUseMagentosSecretKeyParameterName(): void
     {
         $root = dirname(__DIR__, 4);
-        $js = (string) file_get_contents($root . '/view/adminhtml/web/js/authorize-card.js');
+        $js = (string) file_get_contents($root . '/view/adminhtml/web/js/authorize-card-v120.js');
         $controller = (string) file_get_contents($root . '/Controller/Adminhtml/Authorize/Run.php');
         $this->assertStringContainsString("'license_key': val", $js);
         $this->assertStringNotContainsString("key: val", str_replace("'license_key': val", '', $js));
@@ -240,7 +240,7 @@ class LinkServiceTest extends TestCase
     public function testTheLapsedNoteDoesNotShowThePlanCode(): void
     {
         $root = dirname(__DIR__, 4);
-        $this->assertStringContainsString('fill(t.lapsedText, [card.lapsed.ended])', (string) file_get_contents($root . '/view/adminhtml/web/js/authorize-card.js'));
+        $this->assertStringContainsString('fill(t.lapsedText, [card.lapsed.ended])', (string) file_get_contents($root . '/view/adminhtml/web/js/authorize-card-v120.js'));
         foreach (['en_US', 'es_ES', 'zh_Hans_CN'] as $locale) {
             $csv = (string) file_get_contents($root . '/i18n/' . $locale . '.csv');
             $this->assertStringContainsString('"Your paid plan ended on %1.', $csv, $locale);
