@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (DRAFT, web/939; not part of any release yet)
+- Download edition: new switch **Send usage statistics** (Stores > Configuration > Sales > Free Shipping Progress Bar > Usage statistics), on by default. Off: no daily check-in. Authorization, the license check and one-click upgrade are not affected; "Disconnect this store" still sends its one-line notice. The license check still tells the server that the store is online (store address and site token only). Off to on: the next cron run is a first report again.
+
 ## 1.2.2 (DRAFT - not released; based on 1.2.1, PR #30)
 - **One-click upgrade: the settings page works in every admin language afterwards** (web/1019, from asus-1015 problem 2: after a one-click upgrade in production mode, an admin whose interface language is es_ES or zh_Hans_CN saw the Updates, Authorization and Usage statistics cards blank - 404 for `authorize-card-v120.js`, `usage-card.js`, `upgrade-card-v120.js` - until `setup:static-content:deploy -f en_US es_ES zh_Hans_CN` was run by hand):
   - The static files are now deployed for: `en_US`, every store view language, the default language, the interface language of every admin user **and every language the plugin ships a translation for** (`i18n/*.csv`: es_ES, zh_Hans_CN). An admin can switch the language at the login page or in the account settings without it being stored in `admin_user`, which is why the admin list alone was not enough.

@@ -13,6 +13,9 @@ namespace GetDropFlow\FreeShippingBar\Model\Usage;
  */
 interface UsageContext
 {
+    /** web/939: the merchant's switch "Send usage statistics" (default on). false = no daily check-in and no "removed" notice; the license check and upgrades are not affected. A missing or unreadable setting means true. */
+    public function enabled(): bool;
+
     /** 'getdropflow' | 'personalizer' | 'social' */
     public function product(): string;
 
