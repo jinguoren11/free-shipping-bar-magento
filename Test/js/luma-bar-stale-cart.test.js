@@ -33,7 +33,7 @@ function pageLoad(storage, cartNow, sectionNow) {
     };
     vm.runInNewContext(code, sandbox);
     const c = sandbox.exported(); c.position = 'cart'; c.kind = 'page'; c.initialize();
-    return {reloads, forces, timers, cartObs, sectionObs, run: () => timers.splice(0).forEach((t) => t())};
+    return {c, reloads, forces, timers, cartObs, sectionObs, run: () => timers.splice(0).forEach((t) => t())};
 }
 const makeStorage = () => { const m = {}; return {getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }}; };
 
@@ -105,5 +105,24 @@ assert.ok(p.reloads.length >= 1);
 // 9. no state / no cart data yet: never treated as stale
 p = pageLoad(makeStorage(), {}, staleBar); p.run();
 assert.strictEqual(p.reloads.length, 0);
+
+// 10. web/597: empty cart page must never show "Add $X more": stale progress data + empty cart section -> hidden at once
+p = pageLoad(makeStorage(), cartAfterOrder, staleBar);
+assert.strictEqual(p.c.isVisible(), false, 'empty cart + stale progress data: bar hidden');
+const doneBar = Object.assign({}, staleBar, {state: 'done', percent: 100});
+p = pageLoad(makeStorage(), cartAfterOrder, doneBar);
+assert.strictEqual(p.c.isVisible(), false, 'empty cart + stale done data: bar hidden');
+// right data: empty cart + empty state is shown (threshold hint); cart with items + progress is shown
+p = pageLoad(makeStorage(), cartAfterOrder, Object.assign({}, staleBar, {state: 'empty', percent: 0}));
+assert.strictEqual(p.c.isVisible(), true, 'empty cart + empty state: threshold hint shown');
+p = pageLoad(makeStorage(), cartWithItems, staleBar);
+assert.strictEqual(p.c.isVisible(), true, 'cart with items + progress: shown');
+// unknown cart data: not treated as stale
+p = pageLoad(makeStorage(), {}, staleBar);
+assert.strictEqual(p.c.isVisible(), true, 'no cart data yet: shown as before');
+// and it appears again by itself once the section is fixed
+p = pageLoad(makeStorage(), cartAfterOrder, staleBar);
+p.sectionObs(Object.assign({}, staleBar, {state: 'empty', percent: 0}));
+assert.strictEqual(p.c.isVisible(), true, 'after the reload the threshold hint shows');
 
 console.log('luma bar.js stale-cart checks passed');
