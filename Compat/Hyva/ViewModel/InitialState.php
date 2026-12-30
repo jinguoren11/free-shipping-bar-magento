@@ -136,7 +136,8 @@ class InitialState implements ArgumentInterface
             $this->settings->get($storeId),
             function (float $baseAmount) use ($store): string {
                 return $this->formatter->format($baseAmount, $store);
-            }
+            },
+            $this->config->coreCarrierDoesNotMakeFree($storeId)
         );
         return (string) $this->json->serialize($data);
     }

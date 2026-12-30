@@ -13,6 +13,7 @@ If this module is useful to you, please give the repository a star ⭐ — it he
 - Updates instantly when the cart changes, no page reload.
 - Works with Full Page Cache and Varnish (data is loaded in the browser).
 - Multi-currency and multi-store-view aware; texts are translated (English, Spanish, Chinese included) and can be overridden per store view.
+- Next to the GetDropFlow core plugin: if its own shipping method is on and "I pay the shipping" is not Yes, the bar's "reached" text does not promise free shipping ("Shipping is calculated at checkout"). Nothing else changes.
 - Read-only: never touches orders, payments, prices or shipping calculation. No tracking.
 - Download edition: authorize the store once with a free GetDropFlow account (see below).
 

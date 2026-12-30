@@ -123,7 +123,8 @@ class FreeShippingBar implements SectionSourceInterface
             $this->settings->get($storeId),
             function (float $baseAmount) use ($store): string {
                 return $this->formatter->format($baseAmount, $store);
-            }
+            },
+            $this->config->coreCarrierDoesNotMakeFree($storeId)
         );
     }
 
