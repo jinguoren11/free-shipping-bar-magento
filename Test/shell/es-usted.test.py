@@ -10,7 +10,8 @@ import glob, os, re, subprocess, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TU = (r"tu|tus|tú|te|ti|contigo|tienes|puedes|quieres|necesitas|eres|estás|sabes|verás|ves|actualizas|instalas|usas|haces|eliges|pegas|ejecutas|"
       r"pulsaste|instalaste|elegiste|abriste|descargaste|"
-      r"pulsa|haz|pon|vuelve|recarga|comprueba|asegúrate")
+      r"pulsa|haz|pon|vuelve|recarga|comprueba|asegúrate|"
+      r"¡añade|dale|déjalo|mantén|actualízalo|apagues|permitas")
 RX = re.compile(r"(?<![\w`/_.-])(?:%s)(?![\w`/_.-])" % TU, re.I)
 files = [f for f in subprocess.check_output(["git", "-C", ROOT, "ls-files"], text=True).split("\n") if f.endswith(".es.md") or f == "i18n/es_ES.csv"]
 bad = []
