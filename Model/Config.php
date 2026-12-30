@@ -17,6 +17,8 @@ class Config
 {
     private const PATH = 'getdropflow_fsb/';
     private const CARRIER_ACTIVE = 'carriers/freeshipping/active';
+    private const CORE_ACTIVE = 'carriers/dropshipkit/active';
+    private const CORE_PAYS = 'carriers/dropshipkit/merchant_pays_free';
     private const CARRIER_SUBTOTAL = 'carriers/freeshipping/free_shipping_subtotal';
 
     /**
@@ -80,6 +82,21 @@ class Config
         }
         $amount = (float) $this->scopeConfig->getValue(self::CARRIER_SUBTOTAL, ScopeInterface::SCOPE_STORE, $storeId);
         return $amount > 0 ? $amount : null;
+    }
+
+    /**
+     * True when the GetDropFlow core plugin's own carrier (carriers/dropshipkit) is installed and switched on but its
+     * "I pay the shipping above the free-shipping threshold" is not Yes: reaching the threshold then does not make the
+     * shipping free, so the bar must not promise it. Only reads config (no dependency on the core module): when the
+     * core is not installed the setting does not exist and this is false, so the standalone behaviour is unchanged.
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function coreCarrierDoesNotMakeFree($storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::CORE_ACTIVE, ScopeInterface::SCOPE_STORE, $storeId)
+            && !$this->scopeConfig->isSetFlag(self::CORE_PAYS, ScopeInterface::SCOPE_STORE, $storeId);
     }
 
     /**

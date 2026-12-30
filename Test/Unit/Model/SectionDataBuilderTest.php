@@ -99,4 +99,36 @@ class SectionDataBuilderTest extends TestCase
         $this->assertSame('Listo', $this->run1(60.0, false, false, true, 50.0, $messages)['message']);
         $this->assertSame('Desde $50.00', $this->run1(0.0, true, false, true, 50.0, $messages)['message']);
     }
+
+    private function reached(bool $neutral): array
+    {
+        $builder = new SectionDataBuilder(new ProgressCalculator(), new MessageBuilder());
+        return $builder->build(
+            'default',
+            'en',
+            true,
+            50.0,
+            false,
+            false,
+            60.0,
+            ['positions' => ['cart' => true]],
+            static function (float $amount): string {
+                return '$' . number_format($amount, 2);
+            },
+            $neutral
+        );
+    }
+
+    public function testReachedKeepsFreeShippingTextWhenCoreIsAbsentOrPays(): void
+    {
+        $this->assertSame('Congratulations! You have free shipping.', $this->reached(false)['message']);
+    }
+
+    public function testReachedIsNeutralWhenCoreCarrierDoesNotMakeItFree(): void
+    {
+        $d = $this->reached(true);
+        $this->assertSame('done', $d['state']);
+        $this->assertSame(100, $d['percent']);
+        $this->assertStringNotContainsStringIgnoringCase('free', $d['message']);
+    }
 }
