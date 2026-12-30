@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (not released; no version number chosen)
+- **Honest "reached" text next to the GetDropFlow core plugin.** When the GetDropFlow core plugin's own shipping method (`carriers/dropshipkit`) is installed and switched on, and its setting "I pay the shipping above the free-shipping threshold" is not Yes, reaching the threshold does not make that shipping free. The bar then shows "You have reached the minimum order amount. Shipping is calculated at checkout." (es, zh included) instead of "Congratulations! You have free shipping.". Only reads the two config values: no dependency on the core plugin, nothing about charges or the threshold changes. Without the core plugin, or with "I pay" = Yes, the text is as before. A text the admin wrote in Messages is never replaced. The progress text ("Add X more to get free shipping!") is unchanged.
+
 ## 1.2.2 (DRAFT - not released; based on 1.2.1, PR #30)
 - **One-click upgrade: the settings page works in every admin language afterwards** (web/1019, from asus-1015 problem 2: after a one-click upgrade in production mode, an admin whose interface language is es_ES or zh_Hans_CN saw the Updates, Authorization and Usage statistics cards blank - 404 for `authorize-card-v120.js`, `usage-card.js`, `upgrade-card-v120.js` - until `setup:static-content:deploy -f en_US es_ES zh_Hans_CN` was run by hand):
   - The static files are now deployed for: `en_US`, every store view language, the default language, the interface language of every admin user **and every language the plugin ships a translation for** (`i18n/*.csv`: es_ES, zh_Hans_CN). An admin can switch the language at the login page or in the account settings without it being stored in `admin_user`, which is why the admin list alone was not enough.

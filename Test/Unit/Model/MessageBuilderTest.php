@@ -48,4 +48,28 @@ class MessageBuilderTest extends TestCase
             )
         );
     }
+
+    public function testNeutralReachedDoesNotPromiseFreeShipping(): void
+    {
+        $text = (new MessageBuilder())->build(ProgressCalculator::STATE_DONE, '', '$0.00', '$50.00', true);
+        $this->assertSame('You have reached the minimum order amount. Shipping is calculated at checkout.', $text);
+        $this->assertStringNotContainsStringIgnoringCase('free', $text);
+    }
+
+    public function testNeutralFlagOnlyChangesTheReachedState(): void
+    {
+        $b = new MessageBuilder();
+        $this->assertSame(
+            'Add $10.00 more to get free shipping!',
+            $b->build(ProgressCalculator::STATE_PROGRESS, '', '$10.00', '$50.00', true)
+        );
+    }
+
+    public function testAdminTextStillWinsWhenNeutral(): void
+    {
+        $this->assertSame(
+            'Mine $50.00',
+            (new MessageBuilder())->build(ProgressCalculator::STATE_DONE, 'Mine {{threshold}}', '$0.00', '$50.00', true)
+        );
+    }
 }

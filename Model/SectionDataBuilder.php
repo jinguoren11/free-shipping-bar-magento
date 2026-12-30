@@ -60,6 +60,7 @@ class SectionDataBuilder
      *                        show_percent, positions (minicart|cart|product => bool),
      *                        selectors (minicart|cart|product => CSS selector or ''), placement
      * @param callable $format float amount (base currency) => formatted text in the customer's currency
+     * @param bool $neutralReached reaching the threshold does not make shipping free here (see Config)
      * @return array
      */
     public function build(
@@ -71,7 +72,8 @@ class SectionDataBuilder
         bool $cartIsVirtual,
         float $baseSubtotal,
         array $settings,
-        callable $format
+        callable $format,
+        bool $neutralReached = false
     ): array {
         $hidden = ['visible' => false, 'store_code' => $storeCode, 'lang' => $lang];
         if (!$enabled || ($this->access !== null && !$this->access->isAllowed()) || $threshold === null || (!$cartIsEmpty && $cartIsVirtual)) {
@@ -90,7 +92,8 @@ class SectionDataBuilder
                 $result['state'],
                 $override,
                 (string) $format($result['remaining']),
-                (string) $format($threshold)
+                (string) $format($threshold),
+                $neutralReached
             ),
             'bar_color' => (string) ($settings['bar_color'] ?? ''),
             'show_bar' => (bool) ($settings['show_bar'] ?? true),
