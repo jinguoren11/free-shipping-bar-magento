@@ -21,6 +21,9 @@
 8. 一键升级到 1.2.2？这一跳由已安装的 1.2.1 引擎执行。如果之后使用 es_ES 或 zh_Hans_CN 的管理员看到“更新”“授权”“使用统计”三张卡空白，执行一次 `bin/magento setup:static-content:deploy -f en_US es_ES zh_Hans_CN` 和 `bin/magento cache:flush`。从 1.2.2 起，每次一键升级都会自动为所有店铺、管理员和插件自带的语言部署静态文件。
 第一次安装总是手动的；一键升级从下一个版本起可用。Hyvä 兼容模块需要手动升级（替换它的文件夹，同样删除 `pub/static` 与 `var/view_preprocessed/pub/static` 下的 `GetDropFlow_FreeShippingBarHyva`，再执行同样的命令）。
 
+## 谁可以升级（权限）
+一键升级会替换模块代码，所以它有自己单独的权限，和设置页权限分开：**System > Permissions > User Roles > Role Resources > Free Shipping Progress Bar > “升级免运费条（会替换代码）”**。角色没有这项权限的管理员，根本看不到**更新**卡片和**立即升级**按钮，升级接口也会返回“拒绝访问”。授权卡片（登录授权 / 断开）只需要普通的设置页权限。升级到带有这项权限的版本后，请把它授予需要升级的角色（拥有全部权限的管理员自动拥有）。
+
 ## 每个版本的两个包
 - `getdropflow-module-free-shipping-bar-<版本号>-direct.zip`：手动安装包，用于新店铺（解压到 `app/code/GetDropFlow/`，执行 `bin/magento setup:upgrade`）。
 - `getdropflow-module-free-shipping-bar-<版本号>-upgrade.zip`：升级包，用于已装此模块的店铺（相同的模块文件加 `UPGRADE.txt`）。**立即升级（一键）**按钮会替你完成；手动的话，用新文件夹替换旧文件夹，再执行第 6 步的命令。
