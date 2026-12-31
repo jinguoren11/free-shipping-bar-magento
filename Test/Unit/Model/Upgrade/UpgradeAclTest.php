@@ -52,7 +52,16 @@ class UpgradeAclTest extends TestCase
     public function testTheNewPermissionTitleIsTranslated(): void
     {
         foreach (['en_US', 'es_ES', 'zh_Hans_CN'] as $loc) {
-            $this->assertStringContainsString('"Upgrade Free Shipping Progress Bar (replaces module code)",', $this->read('i18n/' . $loc . '.csv'), $loc);
+            $this->assertStringContainsString('"Upgrade Free Shipping Bar (replaces code)",', $this->read('i18n/' . $loc . '.csv'), $loc);
+        }
+    }
+
+    public function testEveryAclTitleFitsTheMagentoAclXsdLimit(): void
+    {
+        $xml = simplexml_load_string($this->read('etc/acl.xml'));
+        $this->assertNotFalse($xml);
+        foreach ($xml->xpath('//resource[@title]') as $node) {
+            $this->assertLessThanOrEqual(50, mb_strlen((string)$node['title']), (string)$node['id']);
         }
     }
 }

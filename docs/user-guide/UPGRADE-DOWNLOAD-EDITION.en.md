@@ -23,7 +23,7 @@ The first installation is always by hand; one-click upgrade works from the next 
 
 
 ## Who may upgrade (permission)
-The one-click upgrade replaces module code, so it has its own permission, separate from the settings page: **System > Permissions > User Roles > Role Resources > Free Shipping Progress Bar > "Upgrade Free Shipping Progress Bar (replaces module code)"**. Admins whose role lacks it do not see the **Updates** card or the **Upgrade now** button at all, and the upgrade endpoints answer "access denied". The authorization card (log in / disconnect) only needs the normal settings permission. After upgrading to a version with this permission, give it to the roles that should be able to upgrade (full administrators have it automatically).
+The one-click upgrade replaces module code, so it has its own permission, separate from the settings page: **System > Permissions > User Roles > Role Resources > Free Shipping Progress Bar > "Upgrade Free Shipping Bar (replaces code)"**. Admins whose role lacks it do not see the **Updates** card or the **Upgrade now** button at all, and the upgrade endpoints answer "access denied". The authorization card (log in / disconnect) only needs the normal settings permission. After upgrading to a version with this permission, give it to the roles that should be able to upgrade (full administrators have it automatically).
 
 ## The two packages of every release (since 1.2.0)
 - `getdropflow-module-free-shipping-bar-<version>-direct.zip`: manual-install package, for a new store (unpack into `app/code/GetDropFlow/`, run `bin/magento setup:upgrade`).

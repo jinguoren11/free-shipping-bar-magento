@@ -161,4 +161,4 @@
 "Technical details of what went wrong (for support) are in the file var/getdropflow_fsb_upgrade/upgrade.log on the server.","出错的技术细节（供技术支持查看）在服务器上的文件 var/getdropflow_fsb_upgrade/upgrade.log 里。"
 "The settings card could not be loaded because a file is missing for this admin language. The module itself keeps working. Ask your developer to run ""php bin/magento setup:static-content:deploy -f en_US <your admin language, for example es_ES or zh_Hans_CN>"" and then clear the cache, or see ""Updating the module"" in the user guide.","本页的卡片没能加载：该管理员界面语言缺少一个文件。模块本身仍正常工作。请让开发人员运行 ""php bin/magento setup:static-content:deploy -f en_US <你的管理员界面语言，例如 es_ES 或 zh_Hans_CN>""，然后清除缓存；也可查看用户指南中的“更新模块”。"
 "You have reached the minimum order amount. Shipping is calculated at checkout.","你的订单已达到最低金额。运费将在结账时计算。"
-"Upgrade Free Shipping Progress Bar (replaces module code)","升级免运费进度条（会替换模块代码）"
+"Upgrade Free Shipping Bar (replaces code)","升级免运费条（会替换代码）"

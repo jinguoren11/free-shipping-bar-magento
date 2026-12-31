@@ -8,7 +8,7 @@
                         <resource id="Magento_Config::config">
                             <resource id="GetDropFlow_FreeShippingBar::config" title="Free Shipping Progress Bar" translate="title" sortOrder="95">
                                 <!-- CHANNEL:direct-begin -->
-                                <resource id="GetDropFlow_FreeShippingBar::upgrade" title="Upgrade Free Shipping Progress Bar (replaces module code)" translate="title" sortOrder="10"/>
+                                <resource id="GetDropFlow_FreeShippingBar::upgrade" title="Upgrade Free Shipping Bar (replaces code)" translate="title" sortOrder="10"/>
                                 <!-- CHANNEL:direct-end -->
                             </resource>
                         </resource>
