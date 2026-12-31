@@ -19,6 +19,8 @@ class Config
     private const CARRIER_ACTIVE = 'carriers/freeshipping/active';
     private const CORE_ACTIVE = 'carriers/dropshipkit/active';
     private const CORE_PAYS = 'carriers/dropshipkit/merchant_pays_free';
+    private const PRICE_INCLUDES_TAX = 'tax/calculation/price_includes_tax';
+    private const CART_DISPLAY_SUBTOTAL = 'tax/cart_display/subtotal';
     private const CARRIER_SUBTOTAL = 'carriers/freeshipping/free_shipping_subtotal';
 
     /**
@@ -97,6 +99,28 @@ class Config
     {
         return $this->scopeConfig->isSetFlag(self::CORE_ACTIVE, ScopeInterface::SCOPE_STORE, $storeId)
             && !$this->scopeConfig->isSetFlag(self::CORE_PAYS, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    /**
+     * Catalog prices are entered including tax.
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function priceIncludesTax($storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::PRICE_INCLUDES_TAX, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    /**
+     * Cart subtotal display: 1 excluding tax, 2 including tax, 3 both.
+     *
+     * @param int|string|null $storeId
+     * @return int
+     */
+    public function getCartDisplaySubtotal($storeId = null): int
+    {
+        return (int) $this->scopeConfig->getValue(self::CART_DISPLAY_SUBTOTAL, ScopeInterface::SCOPE_STORE, $storeId) ?: 1;
     }
 
     /**
