@@ -15,12 +15,12 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 
 /**
- * Base of the three small JSON endpoints used by the upgrade card. Admin login, the permission of the settings
- * page and the admin form key (checked by Magento for POST) protect them.
+ * Base of the three small JSON endpoints used by the upgrade card. Admin login, the own permission "Upgrade"
+ * (it replaces module code, so it is separate from the settings page permission) and the admin form key (checked by Magento for POST) protect them.
  */
 abstract class AbstractUpgrade extends Action implements HttpPostActionInterface
 {
-    public const ADMIN_RESOURCE = 'GetDropFlow_FreeShippingBar::config';
+    public const ADMIN_RESOURCE = 'GetDropFlow_FreeShippingBar::upgrade';
 
     /** @var JsonFactory */
     protected $json;

@@ -22,6 +22,9 @@ If you installed the module from the GitHub download (folder `app/code/GetDropFl
 The first installation is always by hand; one-click upgrade works from the next version on. The Hyvä compatibility module is upgraded by hand (replace its folder, delete `GetDropFlow_FreeShippingBarHyva` under `pub/static` and `var/view_preprocessed/pub/static` the same way, and run the same commands).
 
 
+## Who may upgrade (permission)
+The one-click upgrade replaces module code, so it has its own permission, separate from the settings page: **System > Permissions > User Roles > Role Resources > Free Shipping Progress Bar > "Upgrade Free Shipping Progress Bar (replaces module code)"**. Admins whose role lacks it do not see the **Updates** card or the **Upgrade now** button at all, and the upgrade endpoints answer "access denied". The authorization card (log in / disconnect) only needs the normal settings permission. After upgrading to a version with this permission, give it to the roles that should be able to upgrade (full administrators have it automatically).
+
 ## The two packages of every release (since 1.2.0)
 - `getdropflow-module-free-shipping-bar-<version>-direct.zip`: manual-install package, for a new store (unpack into `app/code/GetDropFlow/`, run `bin/magento setup:upgrade`).
 - `getdropflow-module-free-shipping-bar-<version>-upgrade.zip`: upgrade package, for a store that already has the module (same module files plus `UPGRADE.txt`). The **Upgrade now (one click)** button does this for you; by hand, replace the old folder with the new one and run the commands in step 6.

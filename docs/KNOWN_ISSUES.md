@@ -66,3 +66,4 @@ Every problem found in testing is recorded here and assigned to a fix.
 
 ## web/1021 (2026-12-16)
 - **Spanish docs used "tú"** (tienes, Actualizas, pulsa…) in docs/user-guide/*.es.md and i18n/es_ES.csv. Rule: Spanish is always "usted". Fixed; new scan Test/shell/es-usted.test.py (run: python3 -I Test/shell/es-usted.test.py) fails on any tú form. Status: fixed (draft PR).
+| ACL-1 | Cloud audit 12-30 | Authorization card (paste licence, disconnect) and the one-click upgrade (replaces module code) shared one ACL resource `::config`; a role that may edit settings could replace code. | New resource `GetDropFlow_FreeShippingBar::upgrade` (direct edition only); upgrade endpoints use it, upgrade card is not rendered without it; authorization stays on `::config`. en/es/zh title, `UpgradeAclTest`, upgrade docs en/es/zh. | Fixed in PR, unit test not run by cloud (ASUS runs it) |
