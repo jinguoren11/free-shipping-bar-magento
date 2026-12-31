@@ -18,6 +18,8 @@ use Magento\Framework\Data\Form\Element\AbstractElement;
  */
 class UpgradeCard extends Field
 {
+    public const UPGRADE_RESOURCE = 'GetDropFlow_FreeShippingBar::upgrade';
+
     /** @var ServiceFactory */
     private $factory;
 
@@ -37,6 +39,10 @@ class UpgradeCard extends Field
      */
     public function render(AbstractElement $element): string
     {
+        // A role without the separate "upgrade" permission sees no upgrade card and no button at all.
+        if (!$this->_authorization->isAllowed(self::UPGRADE_RESOURCE)) {
+            return '';
+        }
         $config = [
             'checkUrl' => $this->getUrl('getdropflow_fsb/upgrade/check'),
             'startUrl' => $this->getUrl('getdropflow_fsb/upgrade/start'),
