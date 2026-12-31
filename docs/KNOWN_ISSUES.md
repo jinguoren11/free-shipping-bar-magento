@@ -66,3 +66,6 @@ Every problem found in testing is recorded here and assigned to a fix.
 
 ## web/1021 (2026-12-16)
 - **Spanish docs used "tú"** (tienes, Actualizas, pulsa…) in docs/user-guide/*.es.md and i18n/es_ES.csv. Rule: Spanish is always "usted". Fixed; new scan Test/shell/es-usted.test.py (run: python3 -I Test/shell/es-usted.test.py) fails on any tú form. Status: fixed (draft PR).
+
+## asus-1287 (2026-12-31)
+- **UPG-1 (medium-low): the one-click upgrade does not check that `app/etc/config.php` is writable by the web user.** On a store where it is not (mode 640, other owner), the preflight passes, `setup:upgrade` fails with "The config.php deployment config file isn't writable", the automatic restore also cannot finish (it needs the same command), status becomes `needs_manual` and the shop stays in maintenance mode. Suggested: add the check to the preflight and refuse before turning maintenance on. Seen with the 1.2.2 code on Mage-OS, production switched to developer mode on the test store (version number lowered to 1.2.1 to force an upgrade).
