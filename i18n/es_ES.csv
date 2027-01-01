@@ -31,7 +31,7 @@
 "Threshold Source","Origen del importe mínimo"
 """Magento Free Shipping method"" reads Stores > Configuration > Sales > Delivery Methods > Free Shipping > Minimum Order Amount, so you do not have to enter it twice.","«Método de envío gratuito de Magento» lee el importe mínimo de Tiendas > Configuración > Ventas > Métodos de entrega > Envío gratuito > Importe mínimo del pedido, así no tiene que introducirlo dos veces."
 "Custom Threshold","Importe mínimo personalizado"
-"Amount in the store's base currency. Customers see it converted to their display currency.","Importe en la moneda base de la tienda. Los clientes lo ven convertido a su moneda de visualización."
+"Amount in the store's base currency. Customers see it converted to their display currency. If Magento's Free Shipping method is on with a higher minimum, the bar uses that higher minimum, so it never promises free shipping that checkout does not give.","Importe en la moneda base de la tienda. Los clientes lo ven convertido a su moneda de visualización. Si el método Free Shipping de Magento está activo con un mínimo superior, la barra usa ese mínimo superior, de modo que nunca promete un envío gratis que el pago no concede."
 "Messages","Mensajes"
 "Message: Not Yet Free Shipping","Mensaje: aún sin envío gratis"
 "Message: Free Shipping Reached","Mensaje: envío gratis conseguido"

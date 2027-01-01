@@ -31,7 +31,7 @@
 "Threshold Source","门槛来源"
 """Magento Free Shipping method"" reads Stores > Configuration > Sales > Delivery Methods > Free Shipping > Minimum Order Amount, so you do not have to enter it twice.","“Magento 免运费方式”会读取 商店 > 配置 > 销售 > 交付方式 > 免运费 > 最低订单金额，因此不用重复填写。"
 "Custom Threshold","自定义门槛"
-"Amount in the store's base currency. Customers see it converted to their display currency.","金额按商店的基础货币填写，顾客看到的是换算成其显示币种后的金额。"
+"Amount in the store's base currency. Customers see it converted to their display currency. If Magento's Free Shipping method is on with a higher minimum, the bar uses that higher minimum, so it never promises free shipping that checkout does not give.","金额按商店的基础货币填写，顾客看到的是换算成其显示币种后的金额。如果 Magento 免运费方式已启用且其最低订单金额更高，购物条会采用这个更高的金额，这样就不会承诺结账时并不会给出的免运费。"
 "Messages","文案"
 "Message: Not Yet Free Shipping","文案：尚未达到免运费"
 "Message: Free Shipping Reached","文案：已达到免运费"

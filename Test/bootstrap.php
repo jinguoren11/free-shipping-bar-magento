@@ -35,3 +35,16 @@ if (!function_exists('__')) {
         return $text;
     }
 }
+
+// Minimal stand-ins so the Config tests run without a Magento installation (real Magento wins when it is installed).
+if (!interface_exists(\Magento\Framework\App\Config\ScopeConfigInterface::class)) {
+    eval('namespace Magento\\Framework\\App\\Config; interface ScopeConfigInterface {'
+        . ' public function getValue($path, $scopeType = "default", $scopeCode = null);'
+        . ' public function isSetFlag($path, $scopeType = "default", $scopeCode = null); }');
+}
+if (!interface_exists(\Magento\Store\Model\ScopeInterface::class)) {
+    eval('namespace Magento\\Store\\Model; interface ScopeInterface { const SCOPE_STORE = "store"; }');
+}
+if (!interface_exists(\Magento\Framework\Data\OptionSourceInterface::class)) {
+    eval('namespace Magento\\Framework\\Data; interface OptionSourceInterface { public function toOptionArray(); }');
+}
