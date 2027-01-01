@@ -20,6 +20,8 @@ class Config
     private const CORE_ACTIVE = 'carriers/dropshipkit/active';
     private const CORE_PAYS = 'carriers/dropshipkit/merchant_pays_free';
     private const CARRIER_SUBTOTAL = 'carriers/freeshipping/free_shipping_subtotal';
+    private const TAX_PRICE_INCLUDES = 'tax/calculation/price_includes_tax';
+    private const TAX_CART_DISPLAY = 'tax/cart_display/subtotal';
 
     /**
      * @var ScopeConfigInterface
@@ -82,6 +84,23 @@ class Config
         }
         $amount = (float) $this->scopeConfig->getValue(self::CARRIER_SUBTOTAL, ScopeInterface::SCOPE_STORE, $storeId);
         return $amount > 0 ? $amount : null;
+    }
+
+    /**
+     * True when Magento's Free Shipping compares the threshold with the subtotal including tax: prices are entered
+     * including tax and the cart shows the subtotal including tax (display setting 2 = incl., 3 = both).
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function freeShippingUsesTaxInclusive($storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::TAX_PRICE_INCLUDES, ScopeInterface::SCOPE_STORE, $storeId)
+            && in_array(
+                (int) $this->scopeConfig->getValue(self::TAX_CART_DISPLAY, ScopeInterface::SCOPE_STORE, $storeId),
+                [2, 3],
+                true
+            );
     }
 
     /**

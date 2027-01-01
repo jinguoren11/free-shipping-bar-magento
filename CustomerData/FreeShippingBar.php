@@ -9,6 +9,7 @@ namespace GetDropFlow\FreeShippingBar\CustomerData;
 use GetDropFlow\FreeShippingBar\Model\Access;
 use GetDropFlow\FreeShippingBar\Model\Config;
 use GetDropFlow\FreeShippingBar\Model\AmountFormatter;
+use GetDropFlow\FreeShippingBar\Model\PurchasedAmount;
 use GetDropFlow\FreeShippingBar\Model\SectionDataBuilder;
 use GetDropFlow\FreeShippingBar\Model\SectionSettings;
 use Magento\Checkout\Model\Session as CheckoutSession;
@@ -110,12 +111,28 @@ class FreeShippingBar implements SectionSourceInterface
             $this->config->getThreshold($storeId),
             $isEmpty,
             !$isEmpty && $quote->isVirtual(),
-            $isEmpty ? 0.0 : (float) $quote->getBaseSubtotalWithDiscount(),
+            $isEmpty ? 0.0 : $this->purchasedAmount($quote, $storeId),
             $this->settings->get($storeId),
             function (float $baseAmount) use ($store): string {
                 return $this->formatter->format($baseAmount, $store);
             },
             $this->config->coreCarrierDoesNotMakeFree($storeId)
+        );
+    }
+
+    /**
+     * Amount compared with the threshold: same basis as Magento's Free Shipping (with tax in a tax-inclusive store).
+     *
+     * @param \Magento\Quote\Model\Quote $quote
+     * @param int $storeId
+     * @return float
+     */
+    private function purchasedAmount($quote, int $storeId): float
+    {
+        return PurchasedAmount::resolve(
+            (float) $quote->getBaseSubtotalWithDiscount(),
+            (float) $quote->getShippingAddress()->getBaseTaxAmount(),
+            $this->config->freeShippingUsesTaxInclusive($storeId)
         );
     }
 }
