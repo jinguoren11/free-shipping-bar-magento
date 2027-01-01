@@ -54,7 +54,7 @@ if [ "$CHANNEL" = marketplace ]; then
     # 0) promotion-free README for the Marketplace edition
     [ "$MODULE" = main ] && cp README.marketplace.md "$MOD/README.md"
     # 1) remove direct-only files and blocks
-    rm -rf "$MOD/Model/Upgrade" "$MOD/Model/Authorization" "$MOD/Model/Announcements" "$MOD/Model/Usage" "$MOD/Plugin" "$MOD/Console" "$MOD/Controller" "$MOD/Cron"
+    rm -rf "$MOD/Model/Upgrade" "$MOD/Model/Authorization" "$MOD/Model/Announcements" "$MOD/Model/Usage" "$MOD/Model/Config/Backend" "$MOD/Plugin" "$MOD/Console" "$MOD/Controller" "$MOD/Cron"
     python3 -I - "$MOD" <<'PY'
 import sys, re, pathlib
 root = pathlib.Path(sys.argv[1])

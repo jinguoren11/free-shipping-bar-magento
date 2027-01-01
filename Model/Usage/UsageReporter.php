@@ -26,6 +26,11 @@ final class UsageReporter
     public const NOT_AUTHORIZED = 'not_authorized';
     public const UNSUPPORTED = 'unsupported';
     public const FAILED = 'failed';
+    /** web/939: the merchant turned usage statistics off: nothing is read, nothing is sent, nothing is logged */
+    public const DISABLED = 'disabled';
+
+    /** the text of "View what will be sent" while usage statistics are off */
+    public const OFF_TEXT = 'Usage statistics are off; nothing is sent.';
 
     public const DAY = 86400;
     public const RETRY_AFTER_FAILURE = 3600;
@@ -52,6 +57,9 @@ final class UsageReporter
     public function reportIfDue(bool $force = false): string
     {
         try {
+            if (!$this->context->enabled()) {
+                return self::DISABLED; // web/939: before anything else, also when forced
+            }
             $url = $this->url('/v1/usage/report');
             $credential = $this->context->credential();
             $domain = $this->context->domain();
@@ -95,10 +103,14 @@ final class UsageReporter
 
     /**
      * The notice that this plugin was disconnected (not the license-server deactivate call itself: see deactivateReason()) or is being removed. Best effort, one try, never throws.
+     * web/939: with usage statistics turned off the "removed" notice ($uninstall = true) is not sent (it is a statistic); the disconnect notice still is (it is part of leaving the license).
      */
-    public function sendUninstall(string $reason): string
+    public function sendUninstall(string $reason, bool $uninstall = false): string
     {
         try {
+            if ($uninstall && !$this->context->enabled()) {
+                return self::DISABLED;
+            }
             $url = $this->url('/v1/usage/uninstall');
             $credential = $this->context->credential();
             $domain = $this->context->domain();
@@ -131,6 +143,9 @@ final class UsageReporter
     public function preview(): string
     {
         try {
+            if (!$this->context->enabled()) {
+                return self::OFF_TEXT; // web/939
+            }
             $credential = $this->context->credential();
             if ($credential === null || $credential === '' || $this->url('/v1/usage/report') === null) {
                 return ''; // not authorized: nothing would be sent

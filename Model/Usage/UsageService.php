@@ -80,6 +80,20 @@ class UsageService
     }
 
     /**
+     * The switch was turned from off to on: the next cron run counts as the first report again (web/939).
+     *
+     * @return void
+     */
+    public function forget(): void
+    {
+        try {
+            $this->reporter()->forget();
+        } catch (\Throwable $e) {
+            return;
+        }
+    }
+
+    /**
      * The text of "View what will be sent"; '' when the store is not authorized.
      *
      * @return string

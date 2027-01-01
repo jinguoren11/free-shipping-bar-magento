@@ -29,6 +29,7 @@ define(['jquery'], function ($) {
 
             $root.empty()
                 .append($('<p></p>').text(t.blurb))
+                .append($('<p></p>').text(t.switch))
                 .append($details)
                 .append($('<p></p>').append($button))
                 .append($('<p class="gdf-fsb-result"></p>').text(message));

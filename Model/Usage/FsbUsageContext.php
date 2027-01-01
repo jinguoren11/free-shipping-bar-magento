@@ -52,6 +52,21 @@ class FsbUsageContext implements UsageContext
     }
 
     /**
+     * The switch "Send usage statistics" (web/939), default on. Only an explicit 0 turns it off; an unreadable setting counts as on.
+     *
+     * @inheritDoc
+     */
+    public function enabled(): bool
+    {
+        try {
+            $value = $this->config->getValue('getdropflow_fsb/usage/enabled');
+            return !($value === '0' || $value === 0 || $value === false);
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    /**
      * @inheritDoc
      */
     public function product(): string
