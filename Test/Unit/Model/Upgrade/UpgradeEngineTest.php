@@ -524,6 +524,106 @@ class UpgradeEngineTest extends TestCase
         $this->assertSame(0, $finished, 'the shop stays in maintenance mode when the restore failed');
     }
 
+    /** N3189: files are back but the rebuild (setup:upgrade) failed -> the shop must not stay on 503. */
+    public function testFailedRebuildAfterRestoredFilesLeavesMaintenanceMode(): void
+    {
+        $log = [];
+        $step = new class ($log) implements UpgradeStep {
+            private $log;
+
+            public function __construct(array &$log)
+            {
+                $this->log = &$log;
+            }
+
+            public function label(): string
+            {
+                return 's';
+            }
+
+            public function run(): void
+            {
+                throw new \RuntimeException('setup:upgrade failed');
+            }
+
+            public function undo(): void
+            {
+                $this->log[] = 'undo';
+            }
+        };
+        $changing = new class ($log) implements UpgradeStep, \GetDropFlow\FreeShippingBar\Model\Upgrade\ChangesShop {
+            private $log;
+
+            public function __construct(array &$log)
+            {
+                $this->log = &$log;
+            }
+
+            public function label(): string
+            {
+                return 'swap';
+            }
+
+            public function run(): void
+            {
+                $this->log[] = 'swap';
+            }
+
+            public function undo(): void
+            {
+                $this->log[] = 'restored files';
+            }
+        };
+        $finished = 0;
+        $runner = new UpgradeRunner(new UpgradeStatus($this->dir . '/st-n3189.json'));
+        $result = $runner->run(
+            [$changing, $step],
+            function (): void {
+                throw new \RuntimeException('ArgumentCountError in setup:upgrade');
+            },
+            function () use (&$finished): void {
+                $finished++;
+            }
+        );
+        $this->assertSame('needs_manual', $result);
+        $this->assertContains('restored files', $log);
+        $this->assertSame(1, $finished, 'maintenance mode is left once the previous files are back');
+    }
+
+    /** N3189: bin/magento is broken (same DI error), so "maintenance:disable" fails: the flag file is removed directly. */
+    public function testMaintenanceFlagIsRemovedEvenWhenBinMagentoIsBroken(): void
+    {
+        $flag = $this->dir . '/var/.maintenance.flag';
+        $marker = $this->dir . '/var/work/maintenance-by-upgrade';
+        @mkdir(dirname($marker), 0777, true);
+        file_put_contents($flag, '');
+        file_put_contents($marker, '1');
+        $broken = new class implements CommandRunner {
+            public function magento(array $arguments): string
+            {
+                throw new \ArgumentCountError('ServiceFactory::__construct() 6 passed, exactly 7 expected');
+            }
+        };
+        \GetDropFlow\FreeShippingBar\Model\Upgrade\Step\MaintenanceStep::leave($broken, $marker, $flag);
+        $this->assertFileDoesNotExist($flag);
+        $this->assertFileDoesNotExist($marker);
+    }
+
+    /** A maintenance mode the owner had switched on before the upgrade (no marker) is never touched. */
+    public function testOwnersOwnMaintenanceFlagIsKept(): void
+    {
+        $flag = $this->dir . '/var/.maintenance.flag';
+        @mkdir(dirname($flag), 0777, true);
+        file_put_contents($flag, '');
+        $runner = $this->fakeCommands();
+        \GetDropFlow\FreeShippingBar\Model\Upgrade\Step\MaintenanceStep::leave(
+            $runner,
+            $this->dir . '/var/work/no-marker',
+            $flag
+        );
+        $this->assertFileExists($flag);
+    }
+
     private function facts(array $override = []): array
     {
         return $override + [
@@ -736,6 +836,217 @@ class UpgradeEngineTest extends TestCase
         $this->assertFalse($service->recoverIfDead(), 'cron and the card leave needs_manual alone');
         $this->assertTrue($service->recoverIfDead(true), 'the command line --recover tries again');
         $this->assertSame('1.0.0', $this->installedVersion());
+    }
+
+    private function failingRebuild(string $command): object
+    {
+        return new class ($command) implements CommandRunner {
+            public $log = [];
+            private $command;
+
+            public function __construct(string $command)
+            {
+                $this->command = $command;
+            }
+
+            public function magento(array $arguments): string
+            {
+                $this->log[] = implode(' ', $arguments);
+                if ($arguments[0] === $this->command) {
+                    throw new UpgradeRejected('COMMAND_FAILED', 'still broken');
+                }
+                return $arguments[0] === 'maintenance:status' ? 'Status: maintenance mode is not active.' : '';
+            }
+        };
+    }
+
+    public function testForcedRecoveryRebuildsWhenFilesWereAlreadyRestored(): void
+    {
+        // UPG-2: needs_manual after a failed rebuild; the old files are back and no backup is left
+        $calls = 0;
+        $commands = $this->fakeCommands();
+        $service = $this->service($this->fakeHttp('', '', $calls), $commands);
+        (new UpgradeStatus($this->dir . '/var/work/status.json'))->write(UpgradeStatus::NEEDS_MANUAL, 6, 6);
+        $this->assertDirectoryDoesNotExist($service->backupDir());
+        $this->assertTrue($service->recoverIfDead(true));
+        $this->assertContains('setup:upgrade --keep-generated', $commands->log, 'the rebuild must run');
+        $this->assertContains('cache:flush', $commands->log);
+        $state = $service->statusSummary();
+        $this->assertSame('recovered', $state['state'], 'UPG-5: a good --recover is not a "rolled back / interrupted" upgrade');
+        $this->assertTrue($state['changed']);
+        $this->assertArrayNotHasKey('reason', $state, 'no "interrupted" reason after a good recovery');
+        $this->assertStringNotContainsString('interrupted', $state['message']);
+        $this->assertStringContainsString('works again', $state['message']);
+    }
+
+    public function testForcedRecoveryStaysNeedsManualWhenTheRebuildStillFails(): void
+    {
+        $calls = 0;
+        $commands = $this->failingRebuild('setup:upgrade');
+        $service = $this->service($this->fakeHttp('', '', $calls), $commands);
+        (new UpgradeStatus($this->dir . '/var/work/status.json'))->write(UpgradeStatus::NEEDS_MANUAL, 6, 6);
+        $this->assertTrue($service->recoverIfDead(true));
+        $state = $service->statusSummary();
+        $this->assertSame('needs_manual', $state['state'], 'the fault is still there: must not say restored');
+        $this->assertSame(3, count(array_keys($commands->log, 'setup:upgrade --keep-generated', true)), '3 tries');
+    }
+
+    public function testRecoverCommandIsTruthfulAboutAFailedRebuild(): void
+    {
+        if (!class_exists(\Symfony\Component\Console\Tester\CommandTester::class)) {
+            $this->markTestSkipped('needs symfony/console (comes with Magento)');
+        }
+        $command = function (object $commands, string $state): array {
+            $calls = 0;
+            $service = $this->service($this->fakeHttp('', '', $calls), $commands);
+            (new UpgradeStatus($this->dir . '/var/work/status.json'))->write($state, 6, 6);
+            $factory = $this->createMock(\GetDropFlow\FreeShippingBar\Model\Upgrade\ServiceFactory::class);
+            $factory->method('create')->willReturn($service);
+            $tester = new \Symfony\Component\Console\Tester\CommandTester(
+                new \GetDropFlow\FreeShippingBar\Console\Command\UpgradeCommand($factory)
+            );
+            $code = $tester->execute(['--recover' => true]);
+            return [$code, $tester->getDisplay()];
+        };
+        [$code, $out] = $command($this->failingRebuild('setup:upgrade'), UpgradeStatus::NEEDS_MANUAL);
+        $this->assertNotSame(0, $code);
+        $this->assertStringNotContainsString('Restored.', $out);
+        $this->assertStringContainsString('not in maintenance', $out);
+        [$code, $out] = $command($this->fakeCommands(), UpgradeStatus::NEEDS_MANUAL);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('Restored.', $out);
+    }
+
+    public function testNeedsManualCardTextIsTrueInEveryLocale(): void
+    {
+        // UPG-3: maintenance mode is off in this state; the text must say so and show the recover command
+        $root = __DIR__ . '/../../../..';
+        $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/UpgradeCard.php');
+        $this->assertSame(1, preg_match("/'needsManual' => \(string\) __\('((?:[^'\\\\]|\\\\.)*)'\)/", $php, $m));
+        $en = str_replace("\\'", "'", $m[1]);
+        $this->assertStringNotContainsString('stays in maintenance', $en);
+        $this->assertStringContainsString('NOT in maintenance', $en);
+        $this->assertStringContainsString('getdropflow:fsb:upgrade --recover', $en);
+        foreach (['en_US', 'zh_Hans_CN', 'es_ES'] as $locale) {
+            $found = '';
+            foreach (file($root . '/i18n/' . $locale . '.csv') as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                if ($c[0] === $en) {
+                    $found = $c[1] ?? '';
+                }
+            }
+            $this->assertNotSame('', $found, $locale . ' has the needs_manual text');
+            $this->assertStringContainsString('getdropflow:fsb:upgrade --recover', $found);
+            $this->assertStringNotContainsString('您', $found);
+            if ($locale === 'zh_Hans_CN') {
+                $this->assertStringContainsString('没有处于维护模式', $found);
+                $this->assertStringNotContainsString('保持维护模式', $found);
+            }
+            if ($locale === 'es_ES') {
+                $this->assertStringContainsString('NO está en modo mantenimiento', $found);
+                $this->assertStringNotContainsString('sigue en modo mantenimiento', $found);
+            }
+        }
+    }
+
+    private function moduleStaticFiles(): array
+    {
+        $files = [
+            '/pub/static/adminhtml/Magento/backend/es_ES/GetDropFlow_FreeShippingBar/js/upgrade-card-v120.js',
+            '/pub/static/frontend/Magento/luma/en_US/GetDropFlow_FreeShippingBar/css/bar.css',
+            '/pub/static/frontend/Magento/luma/en_US/GetDropFlow_FreeShippingBar/js/view/bar-v120.js',
+        ];
+        foreach ($files as $file) {
+            mkdir(dirname($this->dir . $file), 0775, true);
+            file_put_contents($this->dir . $file, 'old-static');
+        }
+        return $files;
+    }
+
+    /** UPG-4: the rebuild wipes the module's static files and then fails: the shop must not be left without them. */
+    public function testFailedRebuildLeavesTheModulesStaticFilesInPlace(): void
+    {
+        $mine = $this->moduleStaticFiles();
+        $zip = $this->zipFor('1.0.1');
+        $calls = 0;
+        $commands = $this->failingRebuild('setup:static-content:deploy');
+        $service = $this->service($this->fakeHttp($zip, $this->signedManifest($zip, '1.0.1'), $calls), $commands);
+        $this->assertSame('needs_manual', $service->execute($service->check(true)['manifest']));
+        foreach ($mine as $file) {
+            $this->assertFileExists($this->dir . $file, 'UPG-4: ' . $file);
+            $this->assertSame('old-static', file_get_contents($this->dir . $file));
+        }
+        $this->assertDirectoryDoesNotExist($this->dir . '/var/work/static-stash', 'the stash is not left behind');
+        $this->assertSame('1.0.0', $this->installedVersion());
+    }
+
+    /** UPG-4: a failing --recover keeps the static files too, and a working one lets the deploy replace them. */
+    public function testForcedRecoveryKeepsStaticFilesWhenTheRebuildFailsAndDropsTheStashWhenItWorks(): void
+    {
+        $mine = $this->moduleStaticFiles();
+        $calls = 0;
+        $service = $this->service($this->fakeHttp('', '', $calls), $this->failingRebuild('setup:static-content:deploy'));
+        (new UpgradeStatus($this->dir . '/var/work/status.json'))->write(UpgradeStatus::NEEDS_MANUAL, 6, 6);
+        $this->assertTrue($service->recoverIfDead(true));
+        $this->assertSame('needs_manual', $service->statusSummary()['state']);
+        foreach ($mine as $file) {
+            $this->assertFileExists($this->dir . $file);
+        }
+        $service = $this->service($this->fakeHttp('', '', $calls), $this->fakeCommands());
+        $this->assertTrue($service->recoverIfDead(true));
+        $this->assertSame('recovered', $service->statusSummary()['state']);
+        $this->assertDirectoryDoesNotExist($this->dir . '/var/work/static-stash');
+    }
+
+    public function testStaticStepSetsAsideAndPutsBack(): void
+    {
+        $mine = $this->moduleStaticFiles();
+        $keep = $this->dir . '/pub/static/version1/keep.txt';
+        mkdir(dirname($keep), 0775, true);
+        file_put_contents($keep, 'x');
+        $step = new \GetDropFlow\FreeShippingBar\Model\Upgrade\Step\ClearStaticStep($this->dir, $this->dir . '/stash');
+        $step->run();
+        foreach ($mine as $file) {
+            $this->assertFileDoesNotExist($this->dir . $file);
+        }
+        mkdir(dirname($this->dir . $mine[0]), 0775, true); // a half deployed new file
+        file_put_contents($this->dir . $mine[0], 'new');
+        $step->undo();
+        foreach ($mine as $file) {
+            $this->assertSame('old-static', file_get_contents($this->dir . $file));
+        }
+        $this->assertFileExists($keep);
+        $this->assertDirectoryDoesNotExist($this->dir . '/stash');
+    }
+
+    /** UPG-4: in needs_manual the card text is written by PHP, not by the (possibly missing) static script. */
+    public function testNeedsManualCardIsRenderedServerSideInEveryLocale(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/UpgradeCard.php');
+        $this->assertStringContainsString('UpgradeStatus::NEEDS_MANUAL', $php);
+        $this->assertStringContainsString("\$texts['needsManual']", $php);
+        $this->assertStringNotContainsString("CardFallback::html() . '</div>'", $php, 'no unconditional "script missing" notice');
+        $this->assertSame(1, preg_match("/'recovered' => \(string\) __\('((?:[^'\\\\]|\\\\.)*)'\)/", $php, $m));
+        $en = $m[1];
+        $this->assertStringNotContainsString('interrupted', $en);
+        $js = (string) file_get_contents($root . '/view/adminhtml/web/js/upgrade-card-v120.js');
+        $this->assertStringContainsString("s.state === 'recovered'", $js);
+        foreach (['en_US', 'zh_Hans_CN', 'es_ES'] as $locale) {
+            $found = '';
+            foreach (file($root . '/i18n/' . $locale . '.csv') as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                if ($c[0] === $en) {
+                    $found = $c[1] ?? '';
+                }
+            }
+            $this->assertNotSame('', $found, $locale . ' has the recovered text');
+            $this->assertStringNotContainsString('您', $found);
+            if ($locale === 'es_ES') {
+                $this->assertStringContainsString('su versión', $found);
+                $this->assertDoesNotMatchRegularExpression('/\b(tu|tus|ti)\b/i', $found);
+            }
+        }
     }
 
     public function testPhpLocatorTakesTheWebServersVersion(): void

@@ -8,6 +8,7 @@ namespace GetDropFlow\FreeShippingBar\Block\Adminhtml\System\Config;
 
 use GetDropFlow\FreeShippingBar\Model\Upgrade\ReleaseKey;
 use GetDropFlow\FreeShippingBar\Model\Upgrade\ServiceFactory;
+use GetDropFlow\FreeShippingBar\Model\Upgrade\UpgradeStatus;
 use Magento\Backend\Block\Template\Context;
 use Magento\Config\Block\System\Config\Form\Field;
 use Magento\Framework\Data\Form\Element\AbstractElement;
@@ -43,6 +44,7 @@ class UpgradeCard extends Field
         if (!$this->_authorization->isAllowed(self::UPGRADE_RESOURCE)) {
             return '';
         }
+        $texts = $this->texts();
         $config = [
             'checkUrl' => $this->getUrl('getdropflow_fsb/upgrade/check'),
             'startUrl' => $this->getUrl('getdropflow_fsb/upgrade/start'),
@@ -50,14 +52,38 @@ class UpgradeCard extends Field
             'formKey' => $this->getFormKey(),
             'enabled' => ReleaseKey::PUBLIC_KEY_BASE64 !== '',
             'current' => $this->currentVersion(),
-            'texts' => $this->texts(),
+            'texts' => $texts,
         ];
         return '<tr id="row_' . $this->escapeHtmlAttr($element->getHtmlId()) . '"><td colspan="4">'
-            . '<div id="gdf-fsb-upgrade" class="gdf-fsb-upgrade" aria-live="polite">' . CardFallback::html() . '</div>'
+            . '<div id="gdf-fsb-upgrade" class="gdf-fsb-upgrade" aria-live="polite">' . $this->serverSide($texts) . '</div>'
             . '<script type="text/x-magento-init">' . (string) json_encode([
                 '#gdf-fsb-upgrade' => ['GetDropFlow_FreeShippingBar/js/upgrade-card-v120' => $config],
             ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>'
             . '</td></tr>';
+    }
+
+    /**
+     * What the card shows before (or without) its script. UPG-4: in "needs_manual" the explanation is written here,
+     * by PHP from the i18n files, because that is exactly the state in which the module's static files (the card
+     * script and its language) may be missing; the script replaces it as soon as it runs. In every other state the
+     * "script could not be loaded" notice stays as before.
+     *
+     * @param array $texts
+     * @return string
+     */
+    private function serverSide(array $texts): string
+    {
+        try {
+            $state = (string) ($this->factory->create()->statusSummary()['state'] ?? '');
+        } catch (\Throwable $e) {
+            $state = '';
+        }
+        if ($state !== UpgradeStatus::NEEDS_MANUAL) {
+            return CardFallback::html();
+        }
+        return '<p class="gdf-fsb-card-needs-manual"><strong>' . $this->escapeHtml($texts['title']) . '</strong></p>'
+            . '<p class="gdf-fsb-card-needs-manual">' . $this->escapeHtml($texts['needsManual']) . '</p>'
+            . '<p class="gdf-fsb-card-needs-manual">' . $this->escapeHtml($texts['logHint']) . '</p>';
     }
 
     /**
@@ -100,7 +126,8 @@ class UpgradeCard extends Field
             'done' => (string) __('Done. The module was upgraded to version %1. Reload this page.'),
             'failed' => (string) __('The upgrade stopped before anything on your shop was changed. Your current version is untouched.'),
             'rolledBack' => (string) __('The upgrade did not work. Your previous version was put back.'),
-            'needsManual' => (string) __('The upgrade stopped and the restore did not finish. The shop stays in maintenance mode: follow the restore steps in the user guide, or run "php bin/magento getdropflow:fsb:upgrade --recover" on the server.'),
+            'needsManual' => (string) __('The upgrade stopped. The previous files were put back, but rebuilding the shop failed, so the shop may not work correctly yet. The shop is NOT in maintenance mode. Fix the cause shown in upgrade.log, then run "php bin/magento getdropflow:fsb:upgrade --recover" on the server to try the rebuild again.'),
+            'recovered' => (string) __('The shop was rebuilt on your previous version and works again. The new version was not installed.'),
             'logHint' => (string) __('Technical details of what went wrong (for support) are in the file var/getdropflow_fsb_upgrade/upgrade.log on the server.'),
             'manual' => (string) __('You can still upgrade by hand: see "Updating the module" in the user guide.'),
             'confirm' => (string) __('Upgrade now? The current version is backed up and put back automatically if anything fails. The shop is in maintenance mode for a few minutes.'),

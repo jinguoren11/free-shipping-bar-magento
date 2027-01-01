@@ -221,7 +221,7 @@ class UpgradeService
             new ExtractStep($zip, $new),
             new MaintenanceStep($this->commands, $this->maintenanceMarker()),
             new SwapStep($this->moduleDir, $new, $this->backupDir()),
-            new ClearStaticStep($this->root),
+            new ClearStaticStep($this->root, $this->staticStash()),
             new CommandsStep($this->commands, $this->rebuildCommands(), 'Install the new version'),
             new VerifyStep($this->commands, $this->moduleDir, $manifest->version),
         ];
@@ -240,13 +240,10 @@ class UpgradeService
         $result = $runner->run(
             $this->steps($manifest),
             function (): void {
-                $this->clearStatic();
-                foreach ($this->rebuildCommands() as $arguments) {
-                    $this->commands->magento($arguments);
-                }
+                $this->rebuildKeepingStatic();
             },
             function (): void {
-                MaintenanceStep::leave($this->commands, $this->maintenanceMarker());
+                MaintenanceStep::leave($this->commands, $this->maintenanceMarker(), $this->maintenanceFlag());
             },
             ['from' => $this->currentVersion, 'to' => $manifest->version]
         );
@@ -341,10 +338,13 @@ class UpgradeService
             'reason' => 'INTERRUPTED'];
         try {
             $restored = $swap->recover();
+            // a forced retry after needs_manual: the files may already be back (the rebuild was what failed), so
+            // the rebuild must run again; it is never skipped just because there was no backup left to restore
+            $restored = $restored || $retry;
             if ($restored) {
                 $this->rebuildWithRetry();
             }
-            MaintenanceStep::leave($this->commands, $this->maintenanceMarker());
+            MaintenanceStep::leave($this->commands, $this->maintenanceMarker(), $this->maintenanceFlag());
         } catch (\Throwable $e) {
             $this->status->log('RESTORE_FAILED ' . get_class($e) . ' ' . substr(trim($e->getMessage()), 0, 500));
             $this->status->write(
@@ -358,6 +358,18 @@ class UpgradeService
             return true;
         }
         $this->cleanLeftovers();
+        if ($retry) {
+            // after needs_manual the person ran --recover and the rebuild worked: say exactly that
+            $this->status->write(
+                UpgradeStatus::RECOVERED,
+                0,
+                0,
+                '',
+                'The shop was rebuilt on your previous version and works again. The new version was not installed.',
+                ['changed' => true, 'from' => $extra['from'], 'to' => $extra['to']]
+            );
+            return true;
+        }
         $this->status->write(
             $restored ? UpgradeStatus::ROLLED_BACK : UpgradeStatus::FAILED,
             0,
@@ -381,10 +393,7 @@ class UpgradeService
         $tries = 3;
         for ($try = 1; $try <= $tries; $try++) {
             try {
-                $this->clearStatic();
-                foreach ($this->rebuildCommands() as $arguments) {
-                    $this->commands->magento($arguments);
-                }
+                $this->rebuildKeepingStatic();
                 return;
             } catch (\Throwable $e) {
                 $this->status->log('Rebuild try ' . $try . ' failed: ' . substr(trim($e->getMessage()), 0, 500));
@@ -410,15 +419,50 @@ class UpgradeService
     }
 
     /**
-     * Deletes the module's old deployed static files (only when the Magento root is known).
+     * Runs the rebuild commands after the module's deployed static files were set aside. When a command fails the
+     * set-aside files are put back (UPG-4): the static deploy wipes this module's files first and a failure after
+     * that would otherwise leave the shop without its bar CSS/JS and without the settings card script.
      *
      * @return void
      */
-    private function clearStatic(): void
+    private function rebuildKeepingStatic(): void
     {
-        if ($this->root !== '') {
-            (new ClearStaticStep($this->root))->clear();
+        $static = $this->staticStep();
+        if ($static !== null) {
+            $static->restore(); // leftovers of an earlier, killed run are the old, working files: start from them
+            $static->clear();
         }
+        try {
+            foreach ($this->rebuildCommands() as $arguments) {
+                $this->commands->magento($arguments);
+            }
+        } catch (\Throwable $e) {
+            if ($static !== null) {
+                $static->restore();
+            }
+            throw $e;
+        }
+        if ($static !== null) {
+            $static->discard();
+        }
+    }
+
+    /**
+     * @return ClearStaticStep|null null when the Magento root is not known
+     */
+    private function staticStep(): ?ClearStaticStep
+    {
+        return $this->root === '' ? null : new ClearStaticStep($this->root, $this->staticStash());
+    }
+
+    /**
+     * Where the module's old static folders wait until the new ones are deployed.
+     *
+     * @return string
+     */
+    private function staticStash(): string
+    {
+        return $this->workDir . '/static-stash';
     }
 
     /**
@@ -430,6 +474,7 @@ class UpgradeService
     {
         Files::removeTree($this->workDir . '/new');
         Files::remove($this->workDir . '/package.zip');
+        Files::removeTree($this->staticStash());
     }
 
     /**
@@ -469,7 +514,7 @@ class UpgradeService
         // "done" is always old when a newer release exists; failed / rolled back only count for that same release.
         $state = $data['state'];
         $old = $state === UpgradeStatus::DONE
-            || (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK], true)
+            || (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK, UpgradeStatus::RECOVERED], true)
                 && (string) ($data['to'] ?? '') !== $latest);
         if ($old) {
             $this->status->clear();
@@ -498,7 +543,7 @@ class UpgradeService
         if ($state === UpgradeStatus::DONE) {
             return $to !== $this->currentVersion;
         }
-        if (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK], true)) {
+        if (in_array($state, [UpgradeStatus::FAILED, UpgradeStatus::ROLLED_BACK, UpgradeStatus::RECOVERED], true)) {
             return !$this->parser->isNewer($to, $this->currentVersion);
         }
         return false;
@@ -531,6 +576,16 @@ class UpgradeService
     public function currentVersion(): string
     {
         return $this->currentVersion;
+    }
+
+    /**
+     * Magento's maintenance flag (removed directly when bin/magento is broken).
+     *
+     * @return string
+     */
+    private function maintenanceFlag(): string
+    {
+        return $this->root === '' ? '' : $this->root . '/var/.maintenance.flag';
     }
 
     /**
