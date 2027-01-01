@@ -108,6 +108,32 @@ class Files
     }
 
     /**
+     * Copies a folder with everything in it (used only when a rename across disks is not possible).
+     *
+     * @param string $from
+     * @param string $to
+     * @return bool
+     */
+    public static function copyTree(string $from, string $to): bool
+    {
+        if (is_link($from) || is_file($from)) {
+            self::ensureDir(dirname($to));
+            return @copy($from, $to);
+        }
+        if (!is_dir($from)) {
+            return false;
+        }
+        self::ensureDir($to);
+        $ok = true;
+        foreach (scandir($from) ?: [] as $name) {
+            if ($name !== '.' && $name !== '..') {
+                $ok = self::copyTree($from . '/' . $name, $to . '/' . $name) && $ok;
+            }
+        }
+        return $ok;
+    }
+
+    /**
      * Free disk space in bytes; 0 when it cannot be read.
      *
      * @param string $dir

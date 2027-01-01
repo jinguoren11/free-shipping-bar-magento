@@ -108,6 +108,8 @@ define(['jquery'], function ($) {
                 $root.append(line(t.failed + ' ' + (t.errors[s.reason] || '')));
             } else if (s.state === 'rolled_back') {
                 $root.append(line(t.rolledBack + ' ' + (t.errors[s.reason] || '')));
+            } else if (s.state === 'recovered') {
+                $root.append(line(t.recovered));
             } else if (s.state === 'needs_manual') {
                 $root.append(line(t.needsManual));
             }

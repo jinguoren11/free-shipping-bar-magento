@@ -72,6 +72,7 @@ abstract class AbstractUpgrade extends Action implements HttpPostActionInterface
      */
     protected function finalStates(): array
     {
-        return [UpgradeStatus::DONE, UpgradeStatus::ROLLED_BACK, UpgradeStatus::NEEDS_MANUAL, UpgradeStatus::IDLE];
+        return [UpgradeStatus::DONE, UpgradeStatus::ROLLED_BACK, UpgradeStatus::RECOVERED,
+            UpgradeStatus::NEEDS_MANUAL, UpgradeStatus::IDLE];
     }
 }

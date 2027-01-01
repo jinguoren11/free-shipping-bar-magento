@@ -14,7 +14,7 @@ use GetDropFlow\FreeShippingBar\Model\Upgrade\Step\Files;
  *
  * States: idle; queued (the page asked for an upgrade, the background process has not picked it up yet); running;
  * done; failed (stopped before anything on the shop was changed); rolled_back (something was changed and the old
- * version was put back); needs_manual.
+ * version was put back); needs_manual; recovered (a later --recover rebuilt the shop on the old version).
  */
 class UpgradeStatus
 {
@@ -25,6 +25,8 @@ class UpgradeStatus
     public const FAILED = 'failed';
     public const ROLLED_BACK = 'rolled_back';
     public const NEEDS_MANUAL = 'needs_manual';
+    /** "--recover" worked: the old files are in place and the rebuild finished (after needs_manual or a dead upgrade) */
+    public const RECOVERED = 'recovered';
     /** A running upgrade that has not written anything for this long is treated as dead (compiling is slow). */
     public const STALE_SECONDS = 3600;
     /** The background process must report within this time after the click, otherwise the start has failed. */

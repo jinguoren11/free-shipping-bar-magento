@@ -872,8 +872,11 @@ class UpgradeEngineTest extends TestCase
         $this->assertContains('setup:upgrade --keep-generated', $commands->log, 'the rebuild must run');
         $this->assertContains('cache:flush', $commands->log);
         $state = $service->statusSummary();
-        $this->assertSame('rolled_back', $state['state']);
+        $this->assertSame('recovered', $state['state'], 'UPG-5: a good --recover is not a "rolled back / interrupted" upgrade');
         $this->assertTrue($state['changed']);
+        $this->assertArrayNotHasKey('reason', $state, 'no "interrupted" reason after a good recovery');
+        $this->assertStringNotContainsString('interrupted', $state['message']);
+        $this->assertStringContainsString('works again', $state['message']);
     }
 
     public function testForcedRecoveryStaysNeedsManualWhenTheRebuildStillFails(): void
@@ -942,6 +945,106 @@ class UpgradeEngineTest extends TestCase
             if ($locale === 'es_ES') {
                 $this->assertStringContainsString('NO está en modo mantenimiento', $found);
                 $this->assertStringNotContainsString('sigue en modo mantenimiento', $found);
+            }
+        }
+    }
+
+    private function moduleStaticFiles(): array
+    {
+        $files = [
+            '/pub/static/adminhtml/Magento/backend/es_ES/GetDropFlow_FreeShippingBar/js/upgrade-card-v120.js',
+            '/pub/static/frontend/Magento/luma/en_US/GetDropFlow_FreeShippingBar/css/bar.css',
+            '/pub/static/frontend/Magento/luma/en_US/GetDropFlow_FreeShippingBar/js/view/bar-v120.js',
+        ];
+        foreach ($files as $file) {
+            mkdir(dirname($this->dir . $file), 0775, true);
+            file_put_contents($this->dir . $file, 'old-static');
+        }
+        return $files;
+    }
+
+    /** UPG-4: the rebuild wipes the module's static files and then fails: the shop must not be left without them. */
+    public function testFailedRebuildLeavesTheModulesStaticFilesInPlace(): void
+    {
+        $mine = $this->moduleStaticFiles();
+        $zip = $this->zipFor('1.0.1');
+        $calls = 0;
+        $commands = $this->failingRebuild('setup:static-content:deploy');
+        $service = $this->service($this->fakeHttp($zip, $this->signedManifest($zip, '1.0.1'), $calls), $commands);
+        $this->assertSame('needs_manual', $service->execute($service->check(true)['manifest']));
+        foreach ($mine as $file) {
+            $this->assertFileExists($this->dir . $file, 'UPG-4: ' . $file);
+            $this->assertSame('old-static', file_get_contents($this->dir . $file));
+        }
+        $this->assertDirectoryDoesNotExist($this->dir . '/var/work/static-stash', 'the stash is not left behind');
+        $this->assertSame('1.0.0', $this->installedVersion());
+    }
+
+    /** UPG-4: a failing --recover keeps the static files too, and a working one lets the deploy replace them. */
+    public function testForcedRecoveryKeepsStaticFilesWhenTheRebuildFailsAndDropsTheStashWhenItWorks(): void
+    {
+        $mine = $this->moduleStaticFiles();
+        $calls = 0;
+        $service = $this->service($this->fakeHttp('', '', $calls), $this->failingRebuild('setup:static-content:deploy'));
+        (new UpgradeStatus($this->dir . '/var/work/status.json'))->write(UpgradeStatus::NEEDS_MANUAL, 6, 6);
+        $this->assertTrue($service->recoverIfDead(true));
+        $this->assertSame('needs_manual', $service->statusSummary()['state']);
+        foreach ($mine as $file) {
+            $this->assertFileExists($this->dir . $file);
+        }
+        $service = $this->service($this->fakeHttp('', '', $calls), $this->fakeCommands());
+        $this->assertTrue($service->recoverIfDead(true));
+        $this->assertSame('recovered', $service->statusSummary()['state']);
+        $this->assertDirectoryDoesNotExist($this->dir . '/var/work/static-stash');
+    }
+
+    public function testStaticStepSetsAsideAndPutsBack(): void
+    {
+        $mine = $this->moduleStaticFiles();
+        $keep = $this->dir . '/pub/static/version1/keep.txt';
+        mkdir(dirname($keep), 0775, true);
+        file_put_contents($keep, 'x');
+        $step = new \GetDropFlow\FreeShippingBar\Model\Upgrade\Step\ClearStaticStep($this->dir, $this->dir . '/stash');
+        $step->run();
+        foreach ($mine as $file) {
+            $this->assertFileDoesNotExist($this->dir . $file);
+        }
+        mkdir(dirname($this->dir . $mine[0]), 0775, true); // a half deployed new file
+        file_put_contents($this->dir . $mine[0], 'new');
+        $step->undo();
+        foreach ($mine as $file) {
+            $this->assertSame('old-static', file_get_contents($this->dir . $file));
+        }
+        $this->assertFileExists($keep);
+        $this->assertDirectoryDoesNotExist($this->dir . '/stash');
+    }
+
+    /** UPG-4: in needs_manual the card text is written by PHP, not by the (possibly missing) static script. */
+    public function testNeedsManualCardIsRenderedServerSideInEveryLocale(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        $php = (string) file_get_contents($root . '/Block/Adminhtml/System/Config/UpgradeCard.php');
+        $this->assertStringContainsString('UpgradeStatus::NEEDS_MANUAL', $php);
+        $this->assertStringContainsString("\$texts['needsManual']", $php);
+        $this->assertStringNotContainsString("CardFallback::html() . '</div>'", $php, 'no unconditional "script missing" notice');
+        $this->assertSame(1, preg_match("/'recovered' => \(string\) __\('((?:[^'\\\\]|\\\\.)*)'\)/", $php, $m));
+        $en = $m[1];
+        $this->assertStringNotContainsString('interrupted', $en);
+        $js = (string) file_get_contents($root . '/view/adminhtml/web/js/upgrade-card-v120.js');
+        $this->assertStringContainsString("s.state === 'recovered'", $js);
+        foreach (['en_US', 'zh_Hans_CN', 'es_ES'] as $locale) {
+            $found = '';
+            foreach (file($root . '/i18n/' . $locale . '.csv') as $line) {
+                $c = str_getcsv($line, ',', '"', '');
+                if ($c[0] === $en) {
+                    $found = $c[1] ?? '';
+                }
+            }
+            $this->assertNotSame('', $found, $locale . ' has the recovered text');
+            $this->assertStringNotContainsString('您', $found);
+            if ($locale === 'es_ES') {
+                $this->assertStringContainsString('su versión', $found);
+                $this->assertDoesNotMatchRegularExpression('/\b(tu|tus|ti)\b/i', $found);
             }
         }
     }
