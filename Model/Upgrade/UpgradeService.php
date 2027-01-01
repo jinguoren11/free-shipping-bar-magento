@@ -246,7 +246,7 @@ class UpgradeService
                 }
             },
             function (): void {
-                MaintenanceStep::leave($this->commands, $this->maintenanceMarker());
+                MaintenanceStep::leave($this->commands, $this->maintenanceMarker(), $this->maintenanceFlag());
             },
             ['from' => $this->currentVersion, 'to' => $manifest->version]
         );
@@ -344,7 +344,7 @@ class UpgradeService
             if ($restored) {
                 $this->rebuildWithRetry();
             }
-            MaintenanceStep::leave($this->commands, $this->maintenanceMarker());
+            MaintenanceStep::leave($this->commands, $this->maintenanceMarker(), $this->maintenanceFlag());
         } catch (\Throwable $e) {
             $this->status->log('RESTORE_FAILED ' . get_class($e) . ' ' . substr(trim($e->getMessage()), 0, 500));
             $this->status->write(
@@ -531,6 +531,16 @@ class UpgradeService
     public function currentVersion(): string
     {
         return $this->currentVersion;
+    }
+
+    /**
+     * Magento's maintenance flag (removed directly when bin/magento is broken).
+     *
+     * @return string
+     */
+    private function maintenanceFlag(): string
+    {
+        return $this->root === '' ? '' : $this->root . '/var/.maintenance.flag';
     }
 
     /**

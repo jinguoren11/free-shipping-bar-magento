@@ -524,6 +524,106 @@ class UpgradeEngineTest extends TestCase
         $this->assertSame(0, $finished, 'the shop stays in maintenance mode when the restore failed');
     }
 
+    /** N3189: files are back but the rebuild (setup:upgrade) failed -> the shop must not stay on 503. */
+    public function testFailedRebuildAfterRestoredFilesLeavesMaintenanceMode(): void
+    {
+        $log = [];
+        $step = new class ($log) implements UpgradeStep {
+            private $log;
+
+            public function __construct(array &$log)
+            {
+                $this->log = &$log;
+            }
+
+            public function label(): string
+            {
+                return 's';
+            }
+
+            public function run(): void
+            {
+                throw new \RuntimeException('setup:upgrade failed');
+            }
+
+            public function undo(): void
+            {
+                $this->log[] = 'undo';
+            }
+        };
+        $changing = new class ($log) implements UpgradeStep, \GetDropFlow\FreeShippingBar\Model\Upgrade\ChangesShop {
+            private $log;
+
+            public function __construct(array &$log)
+            {
+                $this->log = &$log;
+            }
+
+            public function label(): string
+            {
+                return 'swap';
+            }
+
+            public function run(): void
+            {
+                $this->log[] = 'swap';
+            }
+
+            public function undo(): void
+            {
+                $this->log[] = 'restored files';
+            }
+        };
+        $finished = 0;
+        $runner = new UpgradeRunner(new UpgradeStatus($this->dir . '/st-n3189.json'));
+        $result = $runner->run(
+            [$changing, $step],
+            function (): void {
+                throw new \RuntimeException('ArgumentCountError in setup:upgrade');
+            },
+            function () use (&$finished): void {
+                $finished++;
+            }
+        );
+        $this->assertSame('needs_manual', $result);
+        $this->assertContains('restored files', $log);
+        $this->assertSame(1, $finished, 'maintenance mode is left once the previous files are back');
+    }
+
+    /** N3189: bin/magento is broken (same DI error), so "maintenance:disable" fails: the flag file is removed directly. */
+    public function testMaintenanceFlagIsRemovedEvenWhenBinMagentoIsBroken(): void
+    {
+        $flag = $this->dir . '/var/.maintenance.flag';
+        $marker = $this->dir . '/var/work/maintenance-by-upgrade';
+        @mkdir(dirname($marker), 0777, true);
+        file_put_contents($flag, '');
+        file_put_contents($marker, '1');
+        $broken = new class implements CommandRunner {
+            public function magento(array $arguments): string
+            {
+                throw new \ArgumentCountError('ServiceFactory::__construct() 6 passed, exactly 7 expected');
+            }
+        };
+        \GetDropFlow\FreeShippingBar\Model\Upgrade\Step\MaintenanceStep::leave($broken, $marker, $flag);
+        $this->assertFileDoesNotExist($flag);
+        $this->assertFileDoesNotExist($marker);
+    }
+
+    /** A maintenance mode the owner had switched on before the upgrade (no marker) is never touched. */
+    public function testOwnersOwnMaintenanceFlagIsKept(): void
+    {
+        $flag = $this->dir . '/var/.maintenance.flag';
+        @mkdir(dirname($flag), 0777, true);
+        file_put_contents($flag, '');
+        $runner = $this->fakeCommands();
+        \GetDropFlow\FreeShippingBar\Model\Upgrade\Step\MaintenanceStep::leave(
+            $runner,
+            $this->dir . '/var/work/no-marker',
+            $flag
+        );
+        $this->assertFileExists($flag);
+    }
+
     private function facts(array $override = []): array
     {
         return $override + [

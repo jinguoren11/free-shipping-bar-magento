@@ -56,11 +56,19 @@ class StatusPollTest extends TestCase
         exec('rm -rf ' . escapeshellarg($dir));
     }
 
-    /** The old compiled DI metadata passes 7 arguments; a different count breaks every poll during an upgrade. */
-    public function testServiceFactoryConstructorKeepsItsSevenArguments(): void
+    /**
+     * N3189: 1.1.0's compiled DI metadata passes exactly these 6 arguments. Every argument after them must be
+     * optional, otherwise "setup:upgrade --keep-generated" after a 1.1.0 -> 1.2.x swap dies with
+     * "ServiceFactory::__construct() 6 passed ... exactly 7 expected".
+     */
+    public function testServiceFactoryAcceptsTheSixArgumentsOfVersion110(): void
     {
         $ctor = (new \ReflectionClass(ServiceFactory::class))->getConstructor();
-        $this->assertSame(7, $ctor->getNumberOfParameters());
+        $names = array_map(static function (\ReflectionParameter $p): string {
+            return $p->getName();
+        }, $ctor->getParameters());
+        $this->assertSame(['directories', 'registrar', 'state', 'stores', 'config', 'shell'], array_slice($names, 0, 6));
+        $this->assertSame(6, $ctor->getNumberOfRequiredParameters());
     }
 
     public function testStatusControllerDoesNotBuildTheServiceWhileRunning(): void

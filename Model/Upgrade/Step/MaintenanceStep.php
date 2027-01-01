@@ -36,14 +36,26 @@ class MaintenanceStep implements UpgradeStep
      *
      * @param CommandRunner $runner
      * @param string $marker
+     * @param string $flagFile var/.maintenance.flag; when given and "maintenance:disable" fails (bin/magento itself
+     *     can be broken after a failed upgrade, N3189) the flag is deleted directly so the shop never stays on 503
      * @return void
      */
-    public static function leave(CommandRunner $runner, string $marker): void
+    public static function leave(CommandRunner $runner, string $marker, string $flagFile = ''): void
     {
-        if (is_file($marker)) {
-            $runner->magento(['maintenance:disable']);
-            Files::remove($marker);
+        if (!is_file($marker)) {
+            return;
         }
+        try {
+            $runner->magento(['maintenance:disable']);
+        } catch (\Throwable $e) {
+            if ($flagFile === '') {
+                throw $e;
+            }
+        }
+        if ($flagFile !== '' && is_file($flagFile)) {
+            Files::remove($flagFile);
+        }
+        Files::remove($marker);
     }
 
     /**

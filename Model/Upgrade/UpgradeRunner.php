@@ -81,32 +81,38 @@ class UpgradeRunner
             $changed = $changed || $step instanceof ChangesShop;
         }
         $extra['changed'] = $changed;
-        $ok = true;
+        $restored = true;
         foreach (array_reverse($started) as $step) {
             try {
                 $step->undo();
             } catch (\Throwable $undoError) {
-                $ok = false;
+                $restored = false;
             }
         }
+        $rebuilt = true;
         if ($changed) {
             try {
                 $rebuild();
             } catch (\Throwable $rebuildError) {
-                $ok = false;
+                $rebuilt = false;
+                $this->status->log('REBUILD_FAILED ' . get_class($rebuildError) . ' '
+                    . substr(trim($rebuildError->getMessage()), 0, 500));
             }
         }
-        if (!$ok) {
-            // maintenance mode is kept on purpose: the shop must not run on half-restored code
+        if (!$restored || !$rebuilt) {
             $extra['changed'] = true;
-            $this->status->write(
-                UpgradeStatus::NEEDS_MANUAL,
-                $total,
-                $total,
-                '',
-                'The upgrade failed and the automatic restore did not finish. Follow the manual restore steps.',
-                $extra
-            );
+            if ($restored) {
+                // N3189: the previous files are back and only the rebuild (setup:upgrade ...) failed. Never leave
+                // the shop on a 503 for that: leave maintenance mode, and tell the owner to run the rebuild by hand.
+                $this->finishQuietly($finish);
+                $message = 'The previous version was put back, but the final rebuild did not finish. '
+                    . 'Run "bin/magento getdropflow:fsb:upgrade --recover".';
+            } else {
+                // maintenance mode is kept on purpose: the shop must not run on half-restored files
+                $message = 'The upgrade failed and the automatic restore did not finish. '
+                    . 'Follow the manual restore steps.';
+            }
+            $this->status->write(UpgradeStatus::NEEDS_MANUAL, $total, $total, '', $message, $extra);
             return UpgradeStatus::NEEDS_MANUAL;
         }
         $this->finishQuietly($finish);
