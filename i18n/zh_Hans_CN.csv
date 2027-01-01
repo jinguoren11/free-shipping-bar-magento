@@ -80,7 +80,7 @@
 "Your version is too old for a one-click upgrade. Upgrade by hand.","你的版本太旧，无法一键升级，请手动升级。"
 "The upgrade stopped before anything on your shop was changed. Your current version is untouched.","升级在改动你的商城之前就停止了，你当前的版本没有被改动。"
 "The shop is in maintenance mode while the new version is installed, so this page cannot get an answer for a few minutes. It will continue by itself.","安装新版本期间商城处于维护模式，这个页面几分钟内收不到回应，之后会自动继续。"
-"The upgrade stopped and the restore did not finish. The shop stays in maintenance mode: follow the restore steps in the user guide, or run ""php bin/magento getdropflow:fsb:upgrade --recover"" on the server.","升级中断，自动恢复也没有完成。商城保持维护模式：请按用户手册的恢复步骤操作，或在服务器上执行 “php bin/magento getdropflow:fsb:upgrade --recover”。"
+"The upgrade stopped. The previous files were put back, but rebuilding the shop failed, so the shop may not work correctly yet. The shop is NOT in maintenance mode. Fix the cause shown in upgrade.log, then run ""php bin/magento getdropflow:fsb:upgrade --recover"" on the server to try the rebuild again.","升级中断。原来的文件已经恢复，但重建商城失败，商城可能还不能正常使用。商城没有处于维护模式。请先排除 upgrade.log 中显示的原因，再在服务器上执行 “php bin/magento getdropflow:fsb:upgrade --recover” 重新尝试重建。"
 "Starting","正在开始"
 "Download and check the new version","下载并检查新版本"
 "Unpack the new version","解压新版本"

@@ -341,6 +341,9 @@ class UpgradeService
             'reason' => 'INTERRUPTED'];
         try {
             $restored = $swap->recover();
+            // a forced retry after needs_manual: the files may already be back (the rebuild was what failed), so
+            // the rebuild must run again; it is never skipped just because there was no backup left to restore
+            $restored = $restored || $retry;
             if ($restored) {
                 $this->rebuildWithRetry();
             }
