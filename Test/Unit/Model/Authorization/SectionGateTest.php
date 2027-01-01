@@ -67,6 +67,21 @@ class SectionGateTest extends TestCase
                 return $this->fakeSubtotal;
             }
 
+            public function getShippingAddress()
+            {
+                return new class {
+                    public function getBaseTaxAmount()
+                    {
+                        return 0.0;
+                    }
+
+                    public function getFreeShipping()
+                    {
+                        return 0;
+                    }
+                };
+            }
+
             public function __call($name, $args)
             {
                 throw new \LogicException('the bar must only read the cart, not call ' . $name);

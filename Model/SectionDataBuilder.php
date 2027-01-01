@@ -61,6 +61,10 @@ class SectionDataBuilder
      *                        selectors (minicart|cart|product => CSS selector or ''), placement
      * @param callable $format float amount (base currency) => formatted text in the customer's currency
      * @param bool $neutralReached reaching the threshold does not make shipping free here (see Config)
+     * @param float $baseTax tax amount of the shipping address (base currency); only used when $includeTax is true
+     * @param bool $includeTax the threshold is compared with the subtotal including tax, like Magento's Free Shipping
+     *                         method does when "Include Tax to Amount" is on (see Config::usesTaxInclusiveAmount)
+     * @param bool $freeByRule a cart price rule / coupon already makes the shipping free at checkout
      * @return array
      */
     public function build(
@@ -73,14 +77,24 @@ class SectionDataBuilder
         float $baseSubtotal,
         array $settings,
         callable $format,
-        bool $neutralReached = false
+        bool $neutralReached = false,
+        float $baseTax = 0.0,
+        bool $includeTax = false,
+        bool $freeByRule = false
     ): array {
         $hidden = ['visible' => false, 'store_code' => $storeCode, 'lang' => $lang];
         if (!$enabled || ($this->access !== null && !$this->access->isAllowed()) || $threshold === null || (!$cartIsEmpty && $cartIsVirtual)) {
             return $hidden;
         }
 
+        if ($includeTax && !$cartIsEmpty) {
+            $baseSubtotal += $baseTax;
+        }
         $result = $this->calculator->calculate($threshold, $cartIsEmpty ? 0.0 : $baseSubtotal, $cartIsEmpty);
+        if ($freeByRule && !$cartIsEmpty) {
+            // checkout gives free shipping whatever the subtotal is: show the reached state
+            $result = ['state' => ProgressCalculator::STATE_DONE, 'remaining' => 0.0, 'percent' => 100];
+        }
         $override = (string) ($settings['messages'][self::MESSAGE_KEYS[$result['state']]] ?? '');
 
         // array_merge, not "+": with "+" the left side wins and "visible" would stay false.

@@ -115,7 +115,10 @@ class FreeShippingBar implements SectionSourceInterface
             function (float $baseAmount) use ($store): string {
                 return $this->formatter->format($baseAmount, $store);
             },
-            $this->config->coreCarrierDoesNotMakeFree($storeId)
+            $this->config->coreCarrierDoesNotMakeFree($storeId),
+            $isEmpty ? 0.0 : (float) $quote->getShippingAddress()->getBaseTaxAmount(),
+            $this->config->usesTaxInclusiveAmount($storeId),
+            !$isEmpty && (bool) $quote->getShippingAddress()->getFreeShipping()
         );
     }
 }

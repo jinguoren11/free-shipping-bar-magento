@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (not released; no version number chosen)
+- **The bar now says what checkout will do** (asus-1302, AMT-1..3). (1) With Magento Free Shipping "Include Tax to Amount" on, the bar compares the subtotal including tax, like that method does. (2) When a cart price rule / coupon already makes the shipping free (`free_shipping` of the quote shipping address), the bar shows the "free shipping" state. (3) A custom threshold lower than the minimum of the enabled Magento Free Shipping method is raised to that minimum, so the bar never promises free shipping that checkout does not give (help text updated in en/zh/es). Nothing about charges changes; read-only.
 - **Honest "reached" text next to the GetDropFlow core plugin.** When the GetDropFlow core plugin's own shipping method (`carriers/dropshipkit`) is installed and switched on, and its setting "I pay the shipping above the free-shipping threshold" is not Yes, reaching the threshold does not make that shipping free. The bar then shows "You have reached the minimum order amount. Shipping is calculated at checkout." (es, zh included) instead of "Congratulations! You have free shipping.". Only reads the two config values: no dependency on the core plugin, nothing about charges or the threshold changes. Without the core plugin, or with "I pay" = Yes, the text is as before. A text the admin wrote in Messages is never replaced. The progress text ("Add X more to get free shipping!") is unchanged.
 
 ## 1.2.2 (DRAFT - not released; based on 1.2.1, PR #30)
