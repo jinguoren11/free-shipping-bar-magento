@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace GetDropFlow\FreeShippingBar\CustomerData;
 
 use GetDropFlow\FreeShippingBar\Model\Access;
+use GetDropFlow\FreeShippingBar\Model\CheckoutBasis;
 use GetDropFlow\FreeShippingBar\Model\Config;
 use GetDropFlow\FreeShippingBar\Model\AmountFormatter;
 use GetDropFlow\FreeShippingBar\Model\SectionDataBuilder;
@@ -101,6 +102,21 @@ class FreeShippingBar implements SectionSourceInterface
         $storeId = (int) $store->getId();
         $quote = $this->checkoutSession->getQuote();
         $isEmpty = !$quote->getId() || (float) $quote->getItemsQty() <= 0;
+        $subtotal = $isEmpty ? 0.0 : (float) $quote->getBaseSubtotalWithDiscount();
+        $includeTax = $this->config->usesTaxInclusiveAmount($storeId);
+        if (!$isEmpty && $this->config->followsCarrierMinimum($storeId)) {
+            // the threshold is Magento's Free Shipping minimum: compare the amount checkout compares (see CheckoutBasis)
+            $address = $quote->getShippingAddress();
+            $subtotal = (new CheckoutBasis())->amount(
+                $this->config->catalogPricesIncludeTax($storeId),
+                $includeTax,
+                (float) $address->getBaseSubtotal(),
+                (float) $address->getBaseSubtotalTotalInclTax(),
+                (float) $address->getBaseDiscountAmount(),
+                (float) $address->getBaseTaxAmount()
+            );
+            $includeTax = false; // already part of the amount
+        }
 
         return $this->builder->build(
             (string) $store->getCode(),
@@ -110,14 +126,14 @@ class FreeShippingBar implements SectionSourceInterface
             $this->config->getThreshold($storeId),
             $isEmpty,
             !$isEmpty && $quote->isVirtual(),
-            $isEmpty ? 0.0 : (float) $quote->getBaseSubtotalWithDiscount(),
+            $subtotal,
             $this->settings->get($storeId),
             function (float $baseAmount) use ($store): string {
                 return $this->formatter->format($baseAmount, $store);
             },
             $this->config->coreCarrierDoesNotMakeFree($storeId),
             $isEmpty ? 0.0 : (float) $quote->getShippingAddress()->getBaseTaxAmount(),
-            $this->config->usesTaxInclusiveAmount($storeId),
+            $includeTax,
             !$isEmpty && (bool) $quote->getShippingAddress()->getFreeShipping()
         );
     }

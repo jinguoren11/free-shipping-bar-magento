@@ -21,6 +21,7 @@ class Config
     private const CORE_PAYS = 'carriers/dropshipkit/merchant_pays_free';
     private const CARRIER_SUBTOTAL = 'carriers/freeshipping/free_shipping_subtotal';
     private const CARRIER_TAX = 'carriers/freeshipping/tax_including';
+    private const CATALOG_INCLUDES_TAX = 'tax/calculation/price_includes_tax';
 
     /**
      * @var ScopeConfigInterface
@@ -112,14 +113,39 @@ class Config
      */
     public function usesTaxInclusiveAmount($storeId = null): bool
     {
+        return $this->followsCarrierMinimum($storeId)
+            && $this->scopeConfig->isSetFlag(self::CARRIER_TAX, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    /**
+     * True when the threshold in use is the minimum of Magento's Free Shipping method (always for the automatic source;
+     * for a custom amount only when it is not higher than that minimum, see getThreshold). Only then does checkout
+     * decide with the same amount as the bar, so only then the bar must use checkout's amount basis (CheckoutBasis).
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function followsCarrierMinimum($storeId = null): bool
+    {
         $carrier = $this->carrierMinimum($storeId);
-        if ($carrier === null || !$this->scopeConfig->isSetFlag(self::CARRIER_TAX, ScopeInterface::SCOPE_STORE, $storeId)) {
+        if ($carrier === null) {
             return false;
         }
         if ($this->value('threshold/source', $storeId) !== ThresholdSource::CUSTOM) {
             return true;
         }
         return (float) $this->value('threshold/custom_value', $storeId) <= $carrier;
+    }
+
+    /**
+     * Magento setting Stores > Configuration > Sales > Tax > Calculation Settings > Catalog Prices "Including Tax".
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function catalogPricesIncludeTax($storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::CATALOG_INCLUDES_TAX, ScopeInterface::SCOPE_STORE, $storeId);
     }
 
     /**
