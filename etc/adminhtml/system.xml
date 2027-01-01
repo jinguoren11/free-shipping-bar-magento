@@ -71,7 +71,7 @@
                 <field id="custom_value" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Custom Threshold</label>
                     <validate>validate-number validate-greater-than-zero</validate>
-                    <comment>Amount in the store's base currency. Customers see it converted to their display currency.</comment>
+                    <comment>Amount in the store's base currency. Customers see it converted to their display currency. If Magento's Free Shipping method is on with a higher minimum, the bar uses that higher minimum, so it never promises free shipping that checkout does not give.</comment>
                     <depends>
                         <field id="source">custom</field>
                     </depends>

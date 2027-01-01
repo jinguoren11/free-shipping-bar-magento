@@ -98,8 +98,13 @@ class LocaleSetTest extends TestCase
         $this->assertNotContains('-t', $deploy[0]);
         $src = (string) file_get_contents(__DIR__ . '/../../../../Model/Upgrade/UpgradeService.php');
         $this->assertSame(
-            2,
+            1,
             substr_count($src, 'foreach ($this->rebuildCommands() as $arguments)'),
+            'one rebuild routine (rebuildKeepingStatic)'
+        );
+        $this->assertSame(
+            2,
+            substr_count($src, '$this->rebuildKeepingStatic();'),
             'the rollback path (after a failed step and after a kill) uses the same rebuild commands'
         );
     }

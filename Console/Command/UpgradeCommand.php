@@ -52,7 +52,19 @@ class UpgradeCommand extends Command
     {
         $service = $this->factory->create();
         if ($input->getOption('recover')) {
-            $output->writeln($service->recoverIfDead(true) ? 'Restored.' : 'Nothing to restore.');
+            if (!$service->recoverIfDead(true)) {
+                $output->writeln('Nothing to restore.');
+                return Command::SUCCESS;
+            }
+            if ($service->statusSummary()['state'] === UpgradeStatus::NEEDS_MANUAL) {
+                $output->writeln(
+                    'Not finished: the module files are the old version, but rebuilding the shop failed. '
+                    . 'The shop is not in maintenance mode. Fix the cause (see var/getdropflow_fsb_upgrade/upgrade.log '
+                    . 'on the server), then run this command again.'
+                );
+                return Command::FAILURE;
+            }
+            $output->writeln('Restored.');
             return Command::SUCCESS;
         }
         $service->recoverIfDead(); // a dead earlier upgrade is restored first, never built upon

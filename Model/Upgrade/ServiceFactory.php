@@ -18,9 +18,14 @@ use Magento\Store\Model\StoreManagerInterface;
 /**
  * Builds the UpgradeService from the real Magento environment (download edition only).
  *
- * web/1013: keep the constructor signature (7 arguments) unchanged. An upgrade is run by the OLD installed code
- * while Magento's compiled DI metadata is still old; a changed signature makes every status poll fail with
- * ArgumentCountError in that window (ServiceFactoryContractTest guards this).
+ * web/1013: keep the constructor signature unchanged. An upgrade is run by the OLD installed code while Magento's
+ * compiled DI metadata (generated/metadata, kept by "setup:upgrade --keep-generated") is still old; a changed
+ * signature makes every status poll and every bin/magento command fail with ArgumentCountError in that window.
+ *
+ * N3189: 1.1.0 had 6 arguments, 1.2.x added a 7th ($resource) that was required. Going 1.1.0 -> 1.2.x in production
+ * mode, the old compiled metadata passes 6, so setup:upgrade died with "ServiceFactory::__construct() 6 passed ...
+ * exactly 7 expected" (UpgradeCommand, cron and the admin blocks all depend on this class). The 7th argument is
+ * therefore OPTIONAL: the first 6 are the 1.1.0 contract and must never change; later arguments must be optional.
  */
 class ServiceFactory
 {
@@ -38,7 +43,7 @@ class ServiceFactory
     private $config;
     /** @var Shell */
     private $shell;
-    /** @var ResourceConnection */
+    /** @var ResourceConnection|null */
     private $resource;
     /** @var string|null */
     private $php;
@@ -50,7 +55,7 @@ class ServiceFactory
      * @param StoreManagerInterface $stores
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $config
      * @param Shell $shell
-     * @param ResourceConnection $resource
+     * @param ResourceConnection|null $resource optional on purpose (N3189), see the class comment
      */
     public function __construct(
         DirectoryList $directories,
@@ -59,7 +64,7 @@ class ServiceFactory
         StoreManagerInterface $stores,
         \Magento\Framework\App\Config\ScopeConfigInterface $config,
         Shell $shell,
-        ResourceConnection $resource
+        ?ResourceConnection $resource = null
     ) {
         $this->directories = $directories;
         $this->registrar = $registrar;
@@ -262,8 +267,11 @@ class ServiceFactory
     private function adminLocales(): array
     {
         try {
-            $connection = $this->resource->getConnection();
-            $table = $this->resource->getTableName('admin_user');
+            // Stale compiled DI metadata (old version) passes no $resource: fetch it lazily instead of failing.
+            $resource = $this->resource ?? \Magento\Framework\App\ObjectManager::getInstance()
+                ->get(ResourceConnection::class);
+            $connection = $resource->getConnection();
+            $table = $resource->getTableName('admin_user');
             return array_map('strval', (array) $connection->fetchCol(
                 'SELECT DISTINCT interface_locale FROM ' . $table . ' WHERE interface_locale IS NOT NULL'
             ));
